@@ -1,0 +1,22 @@
+<div class="w-full overflow-hidden">
+  <svg viewBox="0 0 600 170" class="h-52 w-full text-gray-500 sm:h-60" role="img"
+       aria-label="Gráfico de entradas y salidas de stock">
+    <title>Entradas y salidas: {{ serie.total_entradas }} entradas y {{ serie.total_salidas }} salidas</title>
+    <line class="chart-grid" x1="24" y1="145" x2="576" y2="145" />
+    <line class="chart-grid" x1="24" y1="100" x2="576" y2="100" />
+    <line class="chart-grid" x1="24" y1="55" x2="576" y2="55" />
+    <line class="chart-grid" x1="24" y1="18" x2="576" y2="18" />
+
+    <polygon points="{{ serie.area_entradas }}" fill="#1468f5" opacity="0.10"></polygon>
+    <polyline class="chart-linea" stroke="#1468f5" points="{{ serie.linea_entradas }}"></polyline>
+    <polyline class="chart-linea" stroke="#ef4444" points="{{ serie.linea_salidas }}"></polyline>
+
+    {% for marca in serie.eje_x %}
+    <text class="chart-eje" x="{{ marca.x }}" y="163" text-anchor="middle">{{ marca.label }}</text>
+    {% endfor %}
+  </svg>
+  <div class="mt-2 flex flex-wrap items-center justify-center gap-5 text-xs text-gray-500">
+    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-4 rounded-full bg-brand-600"></span> Entradas ({{ serie.total_entradas }})</span>
+    <span class="inline-flex items-center gap-1.5"><span class="h-2 w-4 rounded-full bg-red-500"></span> Salidas ({{ serie.total_salidas }})</span>
+  </div>
+</div>

@@ -1,6 +1,7 @@
 {% extends "inventory/base.html" %}
 
 {% block title %}{% if atributo %}StockSys - Editar Atributo{% else %}StockSys - Agregar Atributo{% endif %}{% endblock %}
+{% block section_title %}{% if atributo %}Editar atributo{% else %}Nuevo atributo{% endif %}{% endblock %}
 
 {% block content %}
 <div class="min-h-screen bg-gray-100">
@@ -14,14 +15,6 @@
       <p class="text-sm text-gray-500 mb-6">
         {% if atributo %}Actualizá el atributo y sus opciones{% else %}Definí un atributo y sus posibles valores{% endif %}
       </p>
-
-      {% if messages %}
-      {% for message in messages %}
-      <div class="bg-{% if message.tags == 'success' %}green{% else %}red{% endif %}-50 border border-{% if message.tags == 'success' %}green{% else %}red{% endif %}-200 text-{% if message.tags == 'success' %}green{% else %}red{% endif %}-700 text-sm rounded-lg px-4 py-3 mb-4">
-        {{ message }}
-      </div>
-      {% endfor %}
-      {% endif %}
 
       <form method="post" class="space-y-4">
         {% csrf_token %}

@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlparse
 
+from django.core.paginator import Paginator
 from django.http import HttpResponse, StreamingHttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
@@ -14,11 +15,12 @@ from django.db.models import F, Q, Count, Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django import forms
+from .charts import barras_categoria, donut_estados, serie_movimientos
 from .models import (
     Empresa, PerfilUsuario, Categoria, Atributo, OpcionAtributo,
     Producto, ProductoImagen, MovimientoStock, GuestKey,
 )
-from .decorators import bloquear_invitados
+from .decorators import requiere_admin
 
 
 class ProductoImagenForm(forms.Form):
@@ -142,7 +144,7 @@ def invitado(request):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def generar_clave_invitado(request):
     empresa = request.user.perfil.empresa
     if request.method == 'POST':
@@ -155,7 +157,20 @@ def generar_clave_invitado(request):
             expires_at=timezone.now() + timedelta(seconds=GuestKey.DURACION),
         )
         messages.success(request, 'Clave de invitado generada. Vence en 8 horas.')
-    return redirect('dashboard')
+    return redirect('clave_invitado')
+
+
+@login_required(login_url='login')
+@requiere_admin
+def clave_invitado(request):
+    empresa = request.user.perfil.empresa
+    clave_activa = GuestKey.objects.filter(
+        empresa=empresa, expires_at__gt=timezone.now()
+    ).order_by('-created_at').first()
+    return render(request, 'inventory/clave_invitado.html', {
+        'clave_activa': clave_activa,
+        'clave_restante_seg': clave_activa.segundos_restantes if clave_activa else None,
+    })
 
 
 def nosotros(request):
@@ -176,8 +191,6 @@ def dashboard(request):
     productos_recientes = productos[:5]
     movimientos_recientes = MovimientoStock.objects.filter(empresa=empresa).select_related('producto')[:10]
 
-    clave_activa = GuestKey.objects.filter(empresa=empresa, expires_at__gt=timezone.now()).order_by('-created_at').first()
-
     context = {
         'total_productos': total_productos,
         'en_stock': en_stock,
@@ -185,8 +198,12 @@ def dashboard(request):
         'sin_stock': sin_stock,
         'productos_recientes': productos_recientes,
         'movimientos_recientes': movimientos_recientes,
-        'clave_activa': clave_activa,
-        'clave_restante_seg': clave_activa.segundos_restantes if clave_activa else None,
+        'grafico_semana': serie_movimientos(empresa, dias=7),
+        'grafico_mes': serie_movimientos(empresa, dias=30),
+        'grafico_trimestre': serie_movimientos(empresa, dias=90, granularidad='semana'),
+        'grafico_semestre': serie_movimientos(empresa, dias=180, granularidad='mes'),
+        'donut_stock': donut_estados(empresa),
+        'barras_categoria': barras_categoria(empresa),
     }
     return render(request, 'inventory/dashboard.html', context)
 
@@ -209,8 +226,15 @@ def producto_lista(request):
     if cat_id:
         productos = productos.filter(categoria_id=cat_id)
     if op_ids:
-        for op_id in op_ids:
-            productos = productos.filter(opciones__id=op_id)
+        # OR dentro de un mismo atributo, AND entre atributos distintos:
+        # elegir "Rojo" y "Azul" en Color debe mostrar ambos, no ninguno.
+        por_atributo = {}
+        for atributo_id, opcion_id in OpcionAtributo.objects.filter(
+            pk__in=op_ids
+        ).values_list('atributo_id', 'pk'):
+            por_atributo.setdefault(atributo_id, []).append(opcion_id)
+        for ids in por_atributo.values():
+            productos = productos.filter(opciones__id__in=ids)
     if estado == 'en':
         productos = productos.filter(stock_actual__gt=F('stock_minimo'))
     elif estado == 'bajo':
@@ -246,7 +270,7 @@ def producto_lista(request):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def producto_agregar(request):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -304,7 +328,7 @@ def producto_agregar(request):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def producto_editar(request, pk):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -377,7 +401,7 @@ def producto_detalle(request, pk):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def producto_imagen_agregar(request, pk):
     perfil = request.user.perfil
     producto = get_object_or_404(Producto, pk=pk, empresa=perfil.empresa)
@@ -396,7 +420,7 @@ def producto_imagen_agregar(request, pk):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def producto_imagen_subir(request, pk):
     perfil = request.user.perfil
     producto = get_object_or_404(Producto, pk=pk, empresa=perfil.empresa)
@@ -415,7 +439,7 @@ def producto_imagen_subir(request, pk):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def producto_imagen_eliminar(request, pk, imagen_id):
     perfil = request.user.perfil
     producto = get_object_or_404(Producto, pk=pk, empresa=perfil.empresa)
@@ -429,7 +453,7 @@ def producto_imagen_eliminar(request, pk, imagen_id):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def stock_movimiento(request, pk):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -485,7 +509,7 @@ def stock_movimiento(request, pk):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def stock_rapido(request, pk):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -512,6 +536,42 @@ def stock_rapido(request, pk):
     if request.POST.get('volver') == 'detalle':
         return redirect('producto_detalle', pk=pk)
     return redirect('producto_lista')
+
+
+@login_required(login_url='login')
+def movimientos_lista(request):
+    """Historial global de movimientos de la empresa (lectura para todos)."""
+    empresa = request.user.perfil.empresa
+    query = request.GET.get('q', '').strip()
+    tipo = request.GET.get('tipo', '')
+    desde = parse_date(request.GET.get('desde', '') or '')
+    hasta = parse_date(request.GET.get('hasta', '') or '')
+
+    movimientos = MovimientoStock.objects.filter(empresa=empresa).select_related(
+        'producto', 'usuario'
+    ).order_by('-fecha', '-id')
+    if query:
+        movimientos = movimientos.filter(
+            Q(producto__nombre__icontains=query) | Q(producto__codigo_barras__icontains=query)
+        )
+    if tipo in ('IN', 'OUT', 'ADJ'):
+        movimientos = movimientos.filter(tipo=tipo)
+    if desde:
+        movimientos = movimientos.filter(fecha__date__gte=desde)
+    if hasta:
+        movimientos = movimientos.filter(fecha__date__lte=hasta)
+
+    paginator = Paginator(movimientos, 20)
+    pagina = paginator.get_page(request.GET.get('page'))
+
+    return render(request, 'inventory/movimientos_lista.html', {
+        'movimientos': pagina,
+        'query': query,
+        'tipo': tipo,
+        'desde': desde,
+        'hasta': hasta,
+        'total_movimientos': paginator.count,
+    })
 
 
 def _rangos_reportes():
@@ -586,7 +646,7 @@ def _reporte_contexto(request, empresa, desde, hasta):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def reporte(request):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -611,6 +671,11 @@ def reporte(request):
         ('7d', '7 días'),
         ('30d', '30 días'),
     ]
+    dias = (hasta - desde).days + 1
+    granularidad = 'dia' if dias <= 31 else ('semana' if dias <= 120 else 'mes')
+    contexto['grafico'] = serie_movimientos(
+        empresa, dias=dias, granularidad=granularidad, desde=desde, hasta=hasta
+    )
 
     export = request.GET.get('export')
     if export == 'csv':
@@ -753,10 +818,38 @@ def categoria_lista(request):
     perfil = request.user.perfil
     empresa = perfil.empresa
     categorias = Categoria.objects.filter(empresa=empresa).annotate(cantidad_productos=Count('productos'))
-    return render(request, 'inventory/categoria_lista.html', {'categorias': categorias})
+    return render(request, 'inventory/categoria_lista.html', {
+        'categorias': categorias,
+        'tab_actual': 'categorias',
+    })
 
 
 @login_required(login_url='login')
+@requiere_admin
+def categoria_editar(request, pk):
+    empresa = request.user.perfil.empresa
+    categoria = get_object_or_404(Categoria, pk=pk, empresa=empresa)
+
+    if request.method == 'POST':
+        nombre = request.POST.get('nombre', '').strip()
+        descripcion = request.POST.get('descripcion', '').strip()
+        if not nombre:
+            messages.error(request, 'El nombre de la categoría es obligatorio.')
+            return render(request, 'inventory/categoria_form.html', {'categoria': categoria})
+        if Categoria.objects.filter(empresa=empresa, nombre__iexact=nombre).exclude(pk=pk).exists():
+            messages.error(request, f'La categoría "{nombre}" ya existe.')
+            return render(request, 'inventory/categoria_form.html', {'categoria': categoria})
+        categoria.nombre = nombre
+        categoria.descripcion = descripcion
+        categoria.save()
+        messages.success(request, f'Categoría "{nombre}" actualizada correctamente.')
+        return redirect('categoria_lista')
+
+    return render(request, 'inventory/categoria_form.html', {'categoria': categoria})
+
+
+@login_required(login_url='login')
+@requiere_admin
 def categoria_agregar(request):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -781,7 +874,7 @@ def categoria_agregar(request):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def categoria_eliminar(request, pk):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -804,10 +897,14 @@ def atributo_lista(request):
         cantidad_opciones=Count('opciones'),
         cantidad_productos=Count('opciones__productos'),
     )
-    return render(request, 'inventory/atributo_lista.html', {'atributos': atributos})
+    return render(request, 'inventory/atributo_lista.html', {
+        'atributos': atributos,
+        'tab_actual': 'atributos',
+    })
 
 
 @login_required(login_url='login')
+@requiere_admin
 def atributo_agregar(request):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -838,7 +935,7 @@ def atributo_agregar(request):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def atributo_editar(request, pk):
     perfil = request.user.perfil
     empresa = perfil.empresa
@@ -877,7 +974,7 @@ def atributo_editar(request, pk):
 
 
 @login_required(login_url='login')
-@bloquear_invitados
+@requiere_admin
 def atributo_eliminar(request, pk):
     perfil = request.user.perfil
     empresa = perfil.empresa

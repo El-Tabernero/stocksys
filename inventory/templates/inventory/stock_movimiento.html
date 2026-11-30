@@ -1,6 +1,7 @@
 {% extends "inventory/base.html" %}
 
 {% block title %}Stock - {{ producto.nombre }}{% endblock %}
+{% block section_title %}Movimiento de stock{% endblock %}
 
 {% block content %}
 <div class="min-h-screen bg-gray-100">
@@ -21,14 +22,6 @@
           <p class="text-sm text-gray-500">Stock actual: <span class="font-semibold text-gray-900">{{ producto.stock_actual }}</span></p>
         </div>
       </div>
-
-      {% if messages %}
-      {% for message in messages %}
-      <div class="bg-{% if message.tags == 'success' %}green{% else %}red{% endif %}-50 border border-{% if message.tags == 'success' %}green{% else %}red{% endif %}-200 text-{% if message.tags == 'success' %}green{% else %}red{% endif %}-700 text-sm rounded-lg px-4 py-3 mb-4">
-        {{ message }}
-      </div>
-      {% endfor %}
-      {% endif %}
 
       <form method="post" class="space-y-4">
         {% csrf_token %}

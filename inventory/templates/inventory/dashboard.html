@@ -1,231 +1,246 @@
 {% extends "inventory/base.html" %}
 {% load formato %}
 
-{% block title %}StockSys - Inicio{% endblock %}
+{% block title %}StockSys - Bienvenida{% endblock %}
+{% block section_title %}Bienvenida{% endblock %}
 
 {% block content %}
-<div class="min-h-screen bg-gray-100">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="flex items-center justify-between mb-8">
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <!-- Bienvenida -->
+  <div class="mb-8 overflow-hidden rounded-2xl bg-gradient-to-r from-brand-700 to-brand-500 p-7 text-white shadow-sm sm:p-9">
+    <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <p class="text-gray-500 mt-1">{{ user.perfil.empresa.nombre }}</p>
+        <p class="text-xs font-semibold uppercase tracking-widest text-brand-100">Panel de control</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+          Hola, {{ user.first_name|default:user.username }} 👋
+        </h1>
+        <p class="mt-2 max-w-xl text-sm text-brand-50">
+          Este es el resumen de <strong>{{ user.perfil.empresa.nombre }}</strong>. Mirá cómo se movió tu stock y qué necesita atención hoy.
+        </p>
       </div>
-      <div class="flex items-center gap-3">
-        <a href="{% url 'categoria_agregar' %}" class="bg-white border border-gray-300 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg hover:bg-gray-50 transition">
-          + Categoría
+      <div class="flex flex-wrap gap-2">
+        <a href="{% url 'movimientos_lista' %}" class="rounded-lg bg-white/15 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/25">
+          Ver movimientos
         </a>
-        <a href="{% url 'atributo_agregar' %}" class="bg-white border border-gray-300 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg hover:bg-gray-50 transition">
-          + Atributo
-        </a>
-        {% if not es_invitado %}
-        <a href="{% url 'producto_agregar' %}" class="bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition">
-          + Producto
+        {% if es_admin %}
+        <a href="{% url 'producto_agregar' %}" class="rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 transition hover:bg-brand-50">
+          + Nuevo producto
         </a>
         {% endif %}
       </div>
     </div>
+  </div>
 
-    {% if not es_invitado %}
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 class="text-lg font-semibold text-gray-900">Clave de Invitado</h2>
-          <p class="text-sm text-gray-500 mt-1">Compartí esta clave para que un visitante pruebe la app durante 8 horas. Podrá crear categorías y atributos, y explorar los datos.</p>
-        </div>
-        <form method="post" action="{% url 'generar_clave_invitado' %}">
-          {% csrf_token %}
-          <button type="submit" class="bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition">
-            {{ clave_activa|yesno:"Regenerar,Generar" }}
-          </button>
-        </form>
-      </div>
+  {% if es_invitado %}
+  <div class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+    <strong>Modo demostración.</strong> Podés explorar los datos; las acciones de administración están deshabilitadas. Tu acceso vence en
+    <span data-countdown="{{ guest_restante_seg|default_if_none:28800 }}">--:--</span>.
+  </div>
+  {% endif %}
 
-      {% if clave_activa %}
-      <div data-guest-expired>
-        <div class="mt-4 flex flex-wrap items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
-          <span class="font-mono text-lg font-semibold text-gray-900 tracking-wide select-all">{{ clave_activa.key }}</span>
-          <button type="button" onclick="copyToClipboard('{{ clave_activa.key }}')"
-                  class="text-xs font-medium text-brand-600 hover:text-brand-800 transition">Copiar</button>
-          <span class="text-sm text-gray-500">Vence en <span data-countdown="{{ clave_restante_seg|default:0 }}">--:--</span></span>
-        </div>
-      </div>
-      <p data-guest-expired class="hidden text-sm text-gray-400 mt-3">La clave expiró. Generá una nueva.</p>
-      {% else %}
-      <p class="text-sm text-gray-400 mt-3">Todavía no hay una clave activa. Generá una para compartir el acceso de demostración.</p>
-      {% endif %}
+  <!-- Indicadores -->
+  <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-medium uppercase tracking-wider text-gray-500">Total productos</p>
+      <p class="mt-2 text-3xl font-bold">{{ total_productos }}</p>
+      <p class="mt-1 text-xs text-gray-400">{{ donut_stock.total }} en el catálogo</p>
     </div>
-    {% endif %}
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">Total Productos</p>
-            <p class="text-3xl font-bold text-gray-900 mt-1">{{ total_productos }}</p>
-          </div>
-          <div class="bg-gray-100 text-gray-600 p-3 rounded-lg">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">En Stock</p>
-            <p class="text-3xl font-bold text-green-600 mt-1">{{ en_stock }}</p>
-          </div>
-          <div class="bg-green-50 text-green-600 p-3 rounded-lg">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">Stock Bajo</p>
-            <p class="text-3xl font-bold text-yellow-500 mt-1">{{ stock_bajo }}</p>
-          </div>
-          <div class="bg-yellow-50 text-yellow-500 p-3 rounded-lg">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-sm font-medium text-gray-500">Sin Stock</p>
-            <p class="text-3xl font-bold text-red-500 mt-1">{{ sin_stock }}</p>
-          </div>
-          <div class="bg-red-50 text-red-500 p-3 rounded-lg">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-        </div>
-      </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-medium uppercase tracking-wider text-gray-500">En stock</p>
+      <p class="mt-2 text-3xl font-bold text-green-600">{{ en_stock }}</p>
+      <p class="mt-1 text-xs text-gray-400">Por encima del mínimo</p>
     </div>
-
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-8">
-      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-gray-900">Productos</h2>
-        <a href="{% url 'producto_lista' %}" class="text-sm font-medium text-brand-600 hover:text-brand-700">Ver todos</a>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left">
-          <thead>
-            <tr class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              <th class="px-6 py-3">Producto</th>
-              <th class="px-6 py-3">Código</th>
-              <th class="px-6 py-3">Stock</th>
-              <th class="px-6 py-3">Precio Venta</th>
-              <th class="px-6 py-3">Estado</th>
-              <th class="px-6 py-3">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100">
-            {% for p in productos_recientes %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-6 py-4 text-sm font-medium text-gray-900"><a href="{% url 'producto_detalle' p.pk %}" class="hover:text-brand-700 hover:underline">{{ p.nombre }}</a></td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ p.codigo_barras|default:"-" }}</td>
-              <td class="px-6 py-4 text-sm text-gray-700">{{ p.stock_actual }}</td>
-              <td class="px-6 py-4 text-sm text-gray-700">${{ p.precio_venta|currency_ar }}</td>
-              <td class="px-6 py-4">
-                {% if p.stock_actual > p.stock_minimo %}
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">OK</span>
-                {% elif p.stock_actual > 0 %}
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Bajo</span>
-                {% else %}
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Sin stock</span>
-                {% endif %}
-              </td>
-              <td class="px-6 py-4">
-                <div class="flex items-center gap-2">
-                  {% if not es_invitado %}
-                  <form method="post" action="{% url 'stock_rapido' p.pk %}" class="inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="accion" value="vender">
-                    <button type="submit" title="Vender 1" {% if p.stock_actual == 0 %}disabled{% endif %}
-                            class="text-xs font-bold px-2 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-40 disabled:cursor-not-allowed">−1</button>
-                  </form>
-                  <form method="post" action="{% url 'stock_rapido' p.pk %}" class="inline">
-                    {% csrf_token %}
-                    <input type="hidden" name="accion" value="reponer">
-                    <button type="submit" title="Reponer 1"
-                            class="text-xs font-bold px-2 py-1 rounded bg-green-50 text-green-700 hover:bg-green-100">+1</button>
-                  </form>
-                  <span class="w-px h-3 bg-gray-300"></span>
-                  <a href="{% url 'stock_movimiento' p.pk %}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Stock</a>
-                  <a href="{% url 'producto_editar' p.pk %}" class="text-xs font-medium text-gray-500 hover:text-gray-700">Editar</a>
-                  {% endif %}
-                </div>
-              </td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="6" class="px-6 py-12 text-center text-gray-400">
-                <p class="font-medium">No hay productos todavía</p>
-                <p class="text-sm mt-1">Agregá tu primer producto para comenzar.</p>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-medium uppercase tracking-wider text-gray-500">Stock bajo</p>
+      <p class="mt-2 text-3xl font-bold text-amber-500">{{ stock_bajo }}</p>
+      <p class="mt-1 text-xs text-gray-400">Conviene reponer</p>
     </div>
-
-    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-lg font-semibold text-gray-900">Últimos Movimientos</h2>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left">
-          <thead>
-            <tr class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-              <th class="px-6 py-3">Producto</th>
-              <th class="px-6 py-3">Tipo</th>
-              <th class="px-6 py-3">Cantidad</th>
-              <th class="px-6 py-3">Motivo</th>
-              <th class="px-6 py-3">Fecha</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100">
-            {% for m in movimientos_recientes %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ m.producto.nombre }}</td>
-              <td class="px-6 py-4">
-                {% if m.tipo == 'IN' %}
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">Entrada</span>
-                {% elif m.tipo == 'OUT' %}
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">Salida</span>
-                {% else %}
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">Ajuste</span>
-                {% endif %}
-              </td>
-              <td class="px-6 py-4 text-sm text-gray-700">{{ m.cantidad }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ m.motivo|default:"-" }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ m.fecha|date:"d/m/Y H:i" }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="5" class="px-6 py-12 text-center text-gray-400">
-                <p class="font-medium">No hay movimientos todavía</p>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-xs font-medium uppercase tracking-wider text-gray-500">Sin stock</p>
+      <p class="mt-2 text-3xl font-bold text-red-500">{{ sin_stock }}</p>
+      <p class="mt-1 text-xs text-gray-400">Últimos 30 días: {{ grafico_mes.total_salidas }} salidas</p>
     </div>
   </div>
+
+  <!-- Alertas -->
+  {% if sin_stock or stock_bajo %}
+  <div class="mb-6 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex items-start gap-3">
+      <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-5 w-5 shrink-0 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
+      </svg>
+      <div class="text-sm text-red-800">
+        <p class="font-semibold">Hay productos que necesitan atención</p>
+        <p class="mt-0.5">
+          {% if sin_stock %}{{ sin_stock }} sin stock{% endif %}
+          {% if sin_stock and stock_bajo %} · {% endif %}
+          {% if stock_bajo %}{{ stock_bajo }} con stock bajo{% endif %}
+        </p>
+      </div>
+    </div>
+    <a href="{% url 'producto_lista' %}?estado=sin" class="shrink-0 rounded-lg bg-red-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-red-700">
+      Reponer ahora
+    </a>
+  </div>
+  {% endif %}
+
+  <!-- Gráficos -->
+  <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm xl:col-span-2">
+      <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-semibold">Movimientos de stock</h2>
+          <p class="text-xs text-gray-500">Entradas vs. salidas en el período seleccionado</p>
+        </div>
+        <div class="flex flex-wrap gap-1 rounded-lg bg-gray-100 p-1" id="rangos-grafico">
+          <button type="button" data-target="semana" class="rango-btn rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm">7 días</button>
+          <button type="button" data-target="mes" class="rango-btn rounded-md px-3 py-1.5 text-xs font-medium text-gray-600">30 días</button>
+          <button type="button" data-target="trimestre" class="rango-btn rounded-md px-3 py-1.5 text-xs font-medium text-gray-600">12 semanas</button>
+          <button type="button" data-target="semestre" class="rango-btn rounded-md px-3 py-1.5 text-xs font-medium text-gray-600">6 meses</button>
+        </div>
+      </div>
+
+      <div id="panel-semana">{% include "inventory/grafico_lineas.html" with serie=grafico_semana %}</div>
+      <div id="panel-mes" class="hidden">{% include "inventory/grafico_lineas.html" with serie=grafico_mes %}</div>
+      <div id="panel-trimestre" class="hidden">{% include "inventory/grafico_lineas.html" with serie=grafico_trimestre %}</div>
+      <div id="panel-semestre" class="hidden">{% include "inventory/grafico_lineas.html" with serie=grafico_semestre %}</div>
+    </section>
+
+    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <h2 class="text-base font-semibold">Estado del stock</h2>
+      <p class="mb-4 text-xs text-gray-500">Distribución de {{ donut_stock.total }} productos</p>
+      <div class="flex items-center gap-5">
+        <div class="relative h-36 w-36 shrink-0">
+          <svg viewBox="0 0 120 120" class="h-36 w-36 -rotate-90" role="img" aria-label="Distribución del estado de stock">
+            <circle cx="60" cy="60" r="45" fill="none" stroke="currentColor" class="text-gray-200" stroke-width="14"></circle>
+            {% for seg in donut_stock.segmentos %}
+            <circle cx="60" cy="60" r="45" fill="none" stroke="{{ seg.color }}" stroke-width="14"
+                    stroke-dasharray="{{ seg.dash }}" stroke-dashoffset="{{ seg.offset }}"></circle>
+            {% endfor %}
+          </svg>
+          <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-2xl font-bold">{{ donut_stock.total }}</span>
+            <span class="text-[10px] uppercase tracking-wider text-gray-400">productos</span>
+          </div>
+        </div>
+        <ul class="space-y-2 text-xs">
+          {% for seg in donut_stock.segmentos %}
+          <li class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full" style="background-color: {{ seg.color }}"></span>
+            <span class="text-gray-600">{{ seg.etiqueta }}</span>
+            <span class="ml-auto font-semibold">{{ seg.valor }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm xl:col-span-2">
+      <div class="mb-2 flex items-center justify-between">
+        <h2 class="text-base font-semibold">Stock por categoría</h2>
+        <span class="text-xs text-gray-400">Unidades</span>
+      </div>
+      {% if barras_categoria.vacio %}
+      <p class="py-10 text-center text-sm text-gray-400">Todavía no hay categorías con productos.</p>
+      {% else %}
+      <svg viewBox="0 0 360 130" class="h-44 w-full" role="img" aria-label="Stock por categoría">
+        <line class="chart-grid" x1="0" y1="110" x2="360" y2="110"></line>
+        {% for b in barras_categoria.barras %}
+        <rect x="{{ b.x }}" y="{{ b.y }}" width="56" height="{{ b.h }}" rx="4" fill="#1468f5" opacity="0.85"></rect>
+        <text class="chart-eje" x="{{ b.x|add:28 }}" y="{{ b.y|add:-5 }}" text-anchor="middle">{{ b.total }}</text>
+        <text class="chart-eje" x="{{ b.x|add:28 }}" y="124" text-anchor="middle">{{ b.nombre }}</text>
+        {% endfor %}
+      </svg>
+      {% endif %}
+    </section>
+
+    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-base font-semibold">Actividad reciente</h2>
+        <a href="{% url 'movimientos_lista' %}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Ver todos</a>
+      </div>
+      <ul class="divide-y divide-gray-100">
+        {% for m in movimientos_recientes|slice:":5" %}
+        <li class="flex items-center justify-between py-2.5 text-sm">
+          <div class="min-w-0">
+            <p class="truncate font-medium">{{ m.producto.nombre }}</p>
+            <p class="text-xs text-gray-400">{{ m.fecha|date:"d/m H:i" }} · {{ m.motivo|default:"-" }}</p>
+          </div>
+          <span class="ml-3 shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {% if m.tipo == 'IN' %}bg-green-100 text-green-700{% elif m.tipo == 'OUT' %}bg-red-100 text-red-700{% else %}bg-amber-100 text-amber-700{% endif %}">
+            {% if m.tipo == 'IN' %}+{% elif m.tipo == 'OUT' %}−{% endif %}{{ m.cantidad }}
+          </span>
+        </li>
+        {% empty %}
+        <li class="py-8 text-center text-sm text-gray-400">Todavía no hay movimientos.</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <!-- Productos recientes -->
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+      <h2 class="text-base font-semibold">Productos recientes</h2>
+      <a href="{% url 'producto_lista' %}" class="text-xs font-medium text-brand-600 hover:text-brand-800">Ver todos</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Producto</th>
+            <th class="px-5 py-3">Stock</th>
+            <th class="px-5 py-3">Precio</th>
+            <th class="px-5 py-3">Estado</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for p in productos_recientes|slice:":5" %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3 font-medium"><a href="{% url 'producto_detalle' p.pk %}" class="hover:text-brand-700 hover:underline">{{ p.nombre }}</a></td>
+            <td class="px-5 py-3 text-gray-600">{{ p.stock_actual }}</td>
+            <td class="px-5 py-3 text-gray-600">${{ p.precio_venta|currency_ar }}</td>
+            <td class="px-5 py-3">
+              {% if p.stock_actual > p.stock_minimo %}
+              <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">OK</span>
+              {% elif p.stock_actual > 0 %}
+              <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Bajo</span>
+              {% else %}
+              <span class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">Sin stock</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="px-5 py-10 text-center text-gray-400">No hay productos todavía.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
+
+<script>
+(function () {
+  var botones = document.querySelectorAll('.rango-btn');
+  botones.forEach(function (boton) {
+    boton.addEventListener('click', function () {
+      ['semana', 'mes', 'trimestre', 'semestre'].forEach(function (nombre) {
+        var panel = document.getElementById('panel-' + nombre);
+        if (panel) panel.classList.toggle('hidden', nombre !== boton.dataset.target);
+      });
+      botones.forEach(function (b) {
+        var activo = b === boton;
+        b.classList.toggle('bg-white', activo);
+        b.classList.toggle('shadow-sm', activo);
+        b.classList.toggle('text-brand-700', activo);
+        b.classList.toggle('font-semibold', activo);
+        b.classList.toggle('text-gray-600', !activo);
+        b.classList.toggle('font-medium', !activo);
+      });
+    });
+  });
+})();
+</script>
 {% endblock %}

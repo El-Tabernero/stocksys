@@ -9,8 +9,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import (
-    Empresa, PerfilUsuario, Categoria, Producto, ProductoImagen,
-    GuestKey, MovimientoStock, Cliente, Orden, OrdenItem,
+    Empresa, PerfilUsuario, Categoria, Atributo, OpcionAtributo,
+    Producto, ProductoImagen, GuestKey, MovimientoStock,
+    Cliente, Orden, OrdenItem,
 )
 
 
@@ -24,7 +25,9 @@ class GuestKeyTests(TestCase):
     def setUp(self):
         self.empresa = Empresa.objects.create(nombre='Demo')
         self.owner = User.objects.create_user('owner', password='pass12345')
-        PerfilUsuario.objects.create(user=self.owner, empresa=self.empresa)
+        PerfilUsuario.objects.create(
+            user=self.owner, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
 
     def _generar_clave(self):
         self.client.login(username='owner', password='pass12345')
@@ -68,11 +71,11 @@ class GuestKeyTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(self.client.session.get('is_guest'))
 
-    def test_invitado_puede_crear_categoria(self):
+    def test_invitado_no_puede_crear_categoria(self):
         self._login_invitado()
         response = self.client.post(reverse('categoria_agregar'), {'nombre': 'Teclados'})
-        self.assertRedirects(response, reverse('categoria_lista'))
-        self.assertTrue(Categoria.objects.filter(empresa=self.empresa, nombre='Teclados').exists())
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertFalse(Categoria.objects.filter(empresa=self.empresa, nombre='Teclados').exists())
 
     def test_invitado_no_puede_eliminar_categoria(self):
         categoria = Categoria.objects.create(empresa=self.empresa, nombre='Guitarras')
@@ -103,7 +106,9 @@ class StockDirectionTests(TestCase):
     def setUp(self):
         self.empresa = Empresa.objects.create(nombre='T')
         self.owner = User.objects.create_user('o', password='p12345')
-        PerfilUsuario.objects.create(user=self.owner, empresa=self.empresa)
+        PerfilUsuario.objects.create(
+            user=self.owner, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
         self.producto = Producto.objects.create(
             empresa=self.empresa, nombre='Clavos', stock_actual=10,
         )
@@ -141,7 +146,9 @@ class PrecioParseTests(TestCase):
     def setUp(self):
         self.empresa = Empresa.objects.create(nombre='P')
         self.owner = User.objects.create_user('u', password='p12345')
-        PerfilUsuario.objects.create(user=self.owner, empresa=self.empresa)
+        PerfilUsuario.objects.create(
+            user=self.owner, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
         self.client.login(username='u', password='p12345')
 
     def _post_precio(self, value):
@@ -184,7 +191,9 @@ class StockRapidoTests(TestCase):
     def setUp(self):
         self.empresa = Empresa.objects.create(nombre='R')
         self.owner = User.objects.create_user('seller', password='p12345')
-        PerfilUsuario.objects.create(user=self.owner, empresa=self.empresa)
+        PerfilUsuario.objects.create(
+            user=self.owner, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
         self.producto = Producto.objects.create(
             empresa=self.empresa, nombre='Tuerca', stock_actual=5,
         )
@@ -236,7 +245,9 @@ class ReporteTests(TestCase):
     def setUp(self):
         self.empresa = Empresa.objects.create(nombre='R')
         self.owner = User.objects.create_user('rep', password='p12345')
-        PerfilUsuario.objects.create(user=self.owner, empresa=self.empresa)
+        PerfilUsuario.objects.create(
+            user=self.owner, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
         self.client.login(username='rep', password='p12345')
 
         self.a = Producto.objects.create(empresa=self.empresa, nombre='A', stock_actual=0, stock_minimo=3, precio_venta=10, precio_costo=6)
@@ -350,7 +361,9 @@ class ProductoDetalleTests(TestCase):
         self.empresa = Empresa.objects.create(nombre='Det')
         self.empresa2 = Empresa.objects.create(nombre='Otra')
         self.owner = User.objects.create_user('detuser', password='p12345')
-        PerfilUsuario.objects.create(user=self.owner, empresa=self.empresa)
+        PerfilUsuario.objects.create(
+            user=self.owner, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
         self.producto = Producto.objects.create(
             empresa=self.empresa, nombre='Cafetera',
             descripcion='Cafetera italiana de aluminio, 6 tazas.',
@@ -656,7 +669,9 @@ class MovimientoStockReglasTests(TestCase):
         self.empresa = Empresa.objects.create(nombre='E1')
         self.empresa2 = Empresa.objects.create(nombre='E2')
         self.owner = User.objects.create_user('reglas', password='p12345')
-        PerfilUsuario.objects.create(user=self.owner, empresa=self.empresa)
+        PerfilUsuario.objects.create(
+            user=self.owner, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
         self.producto = Producto.objects.create(
             empresa=self.empresa, nombre='Item', stock_actual=5,
         )
@@ -692,3 +707,138 @@ class MovimientoStockReglasTests(TestCase):
         self._crear(tipo='IN', cantidad=4)
         self.producto.refresh_from_db()
         self.assertEqual(self.producto.stock_actual, 9)
+
+
+@override_settings(
+    DEBUG=True, SECURE_SSL_REDIRECT=False,
+    SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False,
+)
+class InterfazYPermisosTests(TestCase):
+    def setUp(self):
+        self.empresa = Empresa.objects.create(nombre='Interfaz')
+        self.admin = User.objects.create_user('admin-ui', password='p12345')
+        PerfilUsuario.objects.create(
+            user=self.admin, empresa=self.empresa, rol=PerfilUsuario.Rol.ADMIN
+        )
+        self.empleado = User.objects.create_user('empleado-ui', password='p12345')
+        PerfilUsuario.objects.create(
+            user=self.empleado, empresa=self.empresa, rol=PerfilUsuario.Rol.EMPLEADO
+        )
+        self.producto = Producto.objects.create(
+            empresa=self.empresa, nombre='Lápiz', stock_actual=4, stock_minimo=2,
+            precio_venta=100, precio_costo=50,
+        )
+
+    def test_admin_ve_reportes_y_acceso(self):
+        self.client.login(username='admin-ui', password='p12345')
+        for url in ('reporte', 'clave_invitado', 'movimientos_lista', 'dashboard'):
+            self.assertEqual(self.client.get(reverse(url)).status_code, 200, url)
+
+    def test_empleado_no_puede_administrar_ni_ver_reportes(self):
+        self.client.login(username='empleado-ui', password='p12345')
+        for url in ('reporte', 'clave_invitado'):
+            r = self.client.get(reverse(url))
+            self.assertRedirects(r, reverse('dashboard'))
+        r = self.client.post(reverse('producto_agregar'), {'nombre': 'Prohibido'})
+        self.assertRedirects(r, reverse('dashboard'))
+        self.assertFalse(Producto.objects.filter(nombre='Prohibido').exists())
+        # Sí puede consultar el historial en modo lectura.
+        self.assertEqual(self.client.get(reverse('movimientos_lista')).status_code, 200)
+
+    def test_empleado_ve_solo_lectura_en_listados(self):
+        self.client.login(username='empleado-ui', password='p12345')
+        r = self.client.get(reverse('producto_lista'))
+        self.assertNotContains(r, reverse('producto_editar', args=[self.producto.pk]))
+        self.assertNotContains(r, reverse('categoria_agregar'))
+        Categoria.objects.create(empresa=self.empresa, nombre='Categoría de prueba')
+        r = self.client.get(reverse('categoria_lista'))
+        self.assertContains(r, 'Solo lectura')
+        self.assertNotContains(r, reverse('categoria_agregar'))
+
+    def test_dashboard_incluye_series_de_graficos(self):
+        MovimientoStock.objects.create(
+            empresa=self.empresa, producto=self.producto, usuario=self.admin,
+            tipo='IN', cantidad=7,
+        )
+        MovimientoStock.objects.create(
+            empresa=self.empresa, producto=self.producto, usuario=self.admin,
+            tipo='OUT', cantidad=2,
+        )
+        self.client.login(username='admin-ui', password='p12345')
+        r = self.client.get(reverse('dashboard'))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context['grafico_mes']['total_entradas'], 7)
+        self.assertEqual(r.context['grafico_mes']['total_salidas'], 2)
+        self.assertIn(',', r.context['grafico_mes']['linea_entradas'])
+        self.assertEqual(r.context['donut_stock']['total'], 1)
+        self.assertIn('barras', r.context['barras_categoria'])
+
+    def test_reporte_incluye_grafico_del_periodo(self):
+        self.client.login(username='admin-ui', password='p12345')
+        r = self.client.get(reverse('reporte'), {'rango': '30d'})
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('linea_entradas', r.context['grafico'])
+
+    def test_movimientos_lista_filtra_por_tipo(self):
+        MovimientoStock.objects.create(
+            empresa=self.empresa, producto=self.producto, usuario=self.admin,
+            tipo='IN', cantidad=2,
+        )
+        MovimientoStock.objects.create(
+            empresa=self.empresa, producto=self.producto, usuario=self.admin,
+            tipo='OUT', cantidad=1,
+        )
+        self.client.login(username='admin-ui', password='p12345')
+        r = self.client.get(reverse('movimientos_lista'), {'tipo': 'IN'})
+        self.assertEqual(r.context['total_movimientos'], 1)
+        self.assertContains(r, 'Lápiz')
+
+    def test_admin_puede_editar_categoria(self):
+        categoria = Categoria.objects.create(empresa=self.empresa, nombre='Vieja')
+        self.client.login(username='admin-ui', password='p12345')
+        r = self.client.post(reverse('categoria_editar', args=[categoria.pk]), {
+            'nombre': 'Nueva', 'descripcion': 'Actualizada',
+        })
+        self.assertRedirects(r, reverse('categoria_lista'))
+        categoria.refresh_from_db()
+        self.assertEqual(categoria.nombre, 'Nueva')
+        self.assertEqual(categoria.descripcion, 'Actualizada')
+
+    def test_filtro_opciones_mismo_atributo_es_or(self):
+        atributo = Atributo.objects.create(empresa=self.empresa, nombre='Color')
+        rojo = OpcionAtributo.objects.create(atributo=atributo, valor='Rojo')
+        azul = OpcionAtributo.objects.create(atributo=atributo, valor='Azul')
+        self.producto.opciones.add(rojo)
+        otro = Producto.objects.create(
+            empresa=self.empresa, nombre='Cuaderno', stock_actual=2, precio_venta=50
+        )
+        otro.opciones.add(azul)
+
+        self.client.login(username='admin-ui', password='p12345')
+        r = self.client.get(reverse('producto_lista'), {
+            'opcion': [rojo.pk, azul.pk],
+        })
+        self.assertEqual(r.context['productos'].count(), 2)
+
+    def test_filtro_opciones_distintos_atributos_es_and(self):
+        color = Atributo.objects.create(empresa=self.empresa, nombre='Color')
+        talle = Atributo.objects.create(empresa=self.empresa, nombre='Talle')
+        rojo = OpcionAtributo.objects.create(atributo=color, valor='Rojo')
+        grande = OpcionAtributo.objects.create(atributo=talle, valor='Grande')
+        self.producto.opciones.add(rojo, grande)
+        Producto.objects.create(
+            empresa=self.empresa, nombre='Solo rojo', stock_actual=1, precio_venta=20
+        ).opciones.add(rojo)
+
+        self.client.login(username='admin-ui', password='p12345')
+        r = self.client.get(reverse('producto_lista'), {
+            'opcion': [rojo.pk, grande.pk],
+        })
+        self.assertEqual(r.context['productos'].count(), 1)
+        self.assertEqual(r.context['productos'][0].nombre, 'Lápiz')
+
+    def test_generar_clave_vuelve_a_pagina_de_acceso(self):
+        self.client.login(username='admin-ui', password='p12345')
+        r = self.client.post(reverse('generar_clave_invitado'))
+        self.assertRedirects(r, reverse('clave_invitado'))
+        self.assertEqual(GuestKey.objects.filter(empresa=self.empresa).count(), 1)

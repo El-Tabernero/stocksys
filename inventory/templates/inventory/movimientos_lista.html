@@ -1,0 +1,121 @@
+{% extends "inventory/base.html" %}
+
+{% block title %}StockSys - Movimientos{% endblock %}
+{% block section_title %}Movimientos{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Movimientos de stock</h1>
+      <p class="mt-1 text-sm text-gray-500">{{ total_movimientos }} movimientos registrados en {{ user.perfil.empresa.nombre }}.</p>
+    </div>
+    {% if es_admin %}
+    <a href="{% url 'producto_lista' %}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+      Registrar en un producto
+    </a>
+    {% endif %}
+  </div>
+
+  <details class="mb-5 rounded-xl border border-gray-200 bg-white shadow-sm">
+    <summary class="flex cursor-pointer items-center justify-between px-5 py-4 text-sm font-semibold">
+      <span class="flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" /></svg>
+        Filtrar historial
+      </span>
+      <span class="text-xs font-normal text-gray-400">Desplegar</span>
+    </summary>
+    <div class="border-t border-gray-200 px-5 py-4">
+      <form method="get" class="flex flex-wrap items-end gap-3">
+        <label class="min-w-[200px] flex-1 text-xs font-medium text-gray-500">
+          Producto o código
+          <input type="text" name="q" value="{{ query }}" placeholder="Buscar..."
+                 class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+        </label>
+        <label class="text-xs font-medium text-gray-500">
+          Tipo
+          <select name="tipo" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+            <option value="">Todos</option>
+            <option value="IN" {% if tipo == 'IN' %}selected{% endif %}>Entradas</option>
+            <option value="OUT" {% if tipo == 'OUT' %}selected{% endif %}>Salidas</option>
+            <option value="ADJ" {% if tipo == 'ADJ' %}selected{% endif %}>Ajustes</option>
+          </select>
+        </label>
+        <label class="text-xs font-medium text-gray-500">
+          Desde
+          <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+        </label>
+        <label class="text-xs font-medium text-gray-500">
+          Hasta
+          <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+        </label>
+        <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700">Aplicar</button>
+        <a href="{% url 'movimientos_lista' %}" class="pb-2 text-sm font-medium text-red-500 hover:text-red-700">Limpiar</a>
+      </form>
+    </div>
+  </details>
+
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Producto</th>
+            <th class="px-5 py-3">Tipo</th>
+            <th class="px-5 py-3">Cantidad</th>
+            <th class="px-5 py-3">Motivo</th>
+            <th class="px-5 py-3">Usuario</th>
+            <th class="px-5 py-3">Fecha</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for m in movimientos %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3">
+              <a href="{% url 'producto_detalle' m.producto_id %}" class="font-medium hover:text-brand-700 hover:underline">{{ m.producto.nombre }}</a>
+            </td>
+            <td class="px-5 py-3">
+              {% if m.tipo == 'IN' %}
+              <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Entrada</span>
+              {% elif m.tipo == 'OUT' %}
+              <span class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">Salida</span>
+              {% else %}
+              <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Ajuste</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3 font-semibold {% if m.tipo == 'IN' %}text-green-700{% elif m.tipo == 'OUT' %}text-red-700{% else %}text-amber-700{% endif %}">
+              {% if m.tipo == 'IN' %}+{% elif m.tipo == 'OUT' %}−{% endif %}{{ m.cantidad }}
+            </td>
+            <td class="px-5 py-3 text-gray-600">{{ m.motivo|default:"-" }}</td>
+            <td class="px-5 py-3 text-gray-500">{{ m.usuario.username|default:"-" }}</td>
+            <td class="px-5 py-3 text-gray-500">{{ m.fecha|date:"d/m/Y H:i" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="px-5 py-14 text-center text-gray-400">No hay movimientos con estos filtros.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if movimientos.has_other_pages %}
+    <div class="flex items-center justify-between border-t border-gray-200 px-5 py-4 text-sm">
+      {% if movimientos.has_previous %}
+      <a href="?q={{ query }}&tipo={{ tipo }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&page={{ movimientos.previous_page_number }}"
+         class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">← Anterior</a>
+      {% else %}
+      <span class="text-gray-300">← Anterior</span>
+      {% endif %}
+      <span class="text-gray-500">Página {{ movimientos.number }} de {{ movimientos.paginator.num_pages }}</span>
+      {% if movimientos.has_next %}
+      <a href="?q={{ query }}&tipo={{ tipo }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&page={{ movimientos.next_page_number }}"
+         class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">Siguiente →</a>
+      {% else %}
+      <span class="text-gray-300">Siguiente →</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

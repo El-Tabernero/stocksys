@@ -2,6 +2,7 @@
 {% load formato %}
 
 {% block title %}{{ producto.nombre }} - StockSys{% endblock %}
+{% block section_title %}{{ producto.nombre }}{% endblock %}
 
 {% block content %}
 <div class="min-h-screen bg-gray-100">
@@ -39,14 +40,6 @@
         {% endif %}
       </div>
     </div>
-
-    {% if messages %}
-    {% for message in messages %}
-    <div class="bg-{% if message.tags == 'success' %}green{% else %}red{% endif %}-50 border border-{% if message.tags == 'success' %}green{% else %}red{% endif %}-200 text-{% if message.tags == 'success' %}green{% else %}red{% endif %}-700 text-sm rounded-lg px-4 py-3 mb-4">
-      {{ message }}
-    </div>
-    {% endfor %}
-    {% endif %}
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-2 space-y-6">

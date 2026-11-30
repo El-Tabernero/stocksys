@@ -1,6 +1,7 @@
 {% extends "inventory/base.html" %}
 
 {% block title %}StockSys - Eliminar Categoría{% endblock %}
+{% block section_title %}Eliminar categoría{% endblock %}
 
 {% block content %}
 <div class="min-h-screen bg-gray-100">
@@ -12,14 +13,6 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
       <h2 class="text-xl font-bold text-gray-900 mb-2">Eliminar Categoría</h2>
       <p class="text-sm text-gray-500 mb-6">¿Estás seguro que querés eliminar <strong>{{ categoria.nombre }}</strong>?</p>
-
-      {% if messages %}
-      {% for message in messages %}
-      <div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
-        {{ message }}
-      </div>
-      {% endfor %}
-      {% endif %}
 
       <form method="post" class="flex items-center gap-3">
         {% csrf_token %}

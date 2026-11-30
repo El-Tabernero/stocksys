@@ -1,0 +1,47 @@
+{% extends "inventory/base.html" %}
+
+{% block title %}StockSys - Organización{% endblock %}
+{% block section_title %}Categorías y atributos{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold">Organización del catálogo</h1>
+    <p class="mt-1 text-sm text-gray-500">Clasificá tus productos con categorías y etiquetas para encontrarlos rápido y ordenarlos a tu gusto.</p>
+  </div>
+
+  <div class="mb-6 flex gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-sm">
+    <a href="{% url 'categoria_lista' %}"
+       class="flex-1 rounded-lg px-4 py-2.5 text-center text-sm font-semibold transition {% if tab_actual == 'categorias' %}bg-brand-600 text-white{% else %}text-gray-600 hover:bg-gray-100{% endif %}">
+      Categorías
+    </a>
+    <a href="{% url 'atributo_lista' %}"
+       class="flex-1 rounded-lg px-4 py-2.5 text-center text-sm font-semibold transition {% if tab_actual == 'atributos' %}bg-brand-600 text-white{% else %}text-gray-600 hover:bg-gray-100{% endif %}">
+      Atributos
+    </a>
+  </div>
+
+  {% block tab_content %}{% endblock %}
+
+  <div class="mt-6 grid gap-4 sm:grid-cols-2">
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <h3 class="text-sm font-semibold">¿Cómo se usan?</h3>
+      <p class="mt-2 text-sm leading-relaxed text-gray-500">
+        Las categorías agrupan productos (por ejemplo, "Bebidas"). Los atributos son etiquetas con opciones
+        (por ejemplo, Marca: Coca-Cola) que podés combinar en los filtros del listado de productos.
+      </p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <h3 class="text-sm font-semibold">Permisos</h3>
+      <p class="mt-2 text-sm leading-relaxed text-gray-500">
+        {% if es_admin %}
+        Como administrador podés crear, editar y eliminar categorías y atributos.
+        {% else %}
+        Estás viendo esta sección en modo lectura. Solo el administrador puede crear, editar o eliminar.
+        {% endif %}
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

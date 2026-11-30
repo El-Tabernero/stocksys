@@ -83,84 +83,182 @@
     html.dark .peer-checked\:text-green-700:checked ~ * { color: #bbf7d0 !important; }
     html.dark .peer-checked\:text-red-700:checked ~ * { color: #fecaca !important; }
     html.dark .peer-checked\:text-yellow-700:checked ~ * { color: #fde68a !important; }
+
+    /* Gráficos SVG: heredan el color del tema */
+    .chart-linea { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-grid { stroke: currentColor; stroke-width: 1; opacity: .12; }
+    .chart-eje { fill: currentColor; opacity: .55; font-size: 10px; }
   </style>
 </head>
-<body class="h-full bg-gray-50 flex flex-col">
+<body class="min-h-screen text-gray-900">
 
-  <nav class="bg-white shadow-sm border-b border-gray-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
-        <div class="flex items-center gap-3">
-          <a href="{% url 'index' %}" class="flex items-center gap-3">
-            <div class="bg-brand-600 text-white p-2 rounded-lg">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-              </svg>
-            </div>
-            <span class="text-xl font-bold text-gray-900">StockSys</span>
-          </a>
-        </div>
-        <div class="flex items-center gap-4">
-          <button type="button" onclick="toggleTheme()" aria-label="Cambiar tema"
-                  class="p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition" title="Cambiar tema">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-            </svg>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-            </svg>
-          </button>
-          {% if user.is_authenticated %}
-          <div class="hidden sm:flex items-center gap-6">
-            <a href="{% url 'nosotros' %}" class="bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition">
-            Conócenos
-          </a>
-            <a href="{% url 'dashboard' %}" class="text-sm font-medium text-gray-500 hover:text-gray-900 transition">Dashboard</a>
-            <a href="{% url 'producto_lista' %}" class="text-sm font-medium text-gray-500 hover:text-gray-900 transition">Productos</a>
-            <a href="{% url 'categoria_lista' %}" class="text-sm font-medium text-gray-500 hover:text-gray-900 transition">Categorías</a>
-            <a href="{% url 'atributo_lista' %}" class="text-sm font-medium text-gray-500 hover:text-gray-900 transition">Atributos</a>
-            {% if not es_invitado %}
-            <a href="{% url 'reporte' %}" class="text-sm font-medium text-brand-600 hover:text-brand-700 transition">Reportes</a>
-            {% endif %}
-          </div>
-          <div class="flex items-center gap-3 border-l border-gray-200 pl-4">
-            {% if es_invitado %}
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              Invitado · <span data-countdown="{{ guest_restante_seg|default:28800 }}">--:--</span>
-            </span>
-            {% else %}
-            <span class="text-sm text-gray-500">{{ user.get_full_name|default:user.username }}</span>
-            {% endif %}
-            <form method="post" action="{% url 'logout' %}">
-              {% csrf_token %}
-              <button type="submit" class="text-sm font-medium text-red-500 hover:text-red-700 transition">Salir</button>
-            </form>
-          </div>
-          {% else %}
-          <a href="{% url 'nosotros' %}" class="bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition">
-            Conócenos
-          </a>
-          <a href="{% url 'login' %}" class="bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition">
-            Iniciar Sesión
-          </a>
-          {% endif %}
-        </div>
+  {% if user.is_authenticated %}
+  <div id="sidebar-overlay" onclick="toggleSidebar()"
+       class="fixed inset-0 z-30 hidden bg-black/40 lg:hidden"></div>
+
+  <aside id="sidebar"
+         class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-gray-200 bg-white shadow-xl transition-transform duration-200 lg:translate-x-0 lg:shadow-none">
+    <div class="flex h-16 items-center gap-3 border-b border-gray-200 px-5">
+      <div class="bg-brand-600 p-2 rounded-lg text-white">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
       </div>
+      <span class="text-lg font-bold">StockSys</span>
+      <button type="button" onclick="toggleSidebar()" aria-label="Cerrar menú"
+              class="ml-auto rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 lg:hidden">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
     </div>
-  </nav>
 
-  <main class="flex-1">
-    {% block content %}{% endblock %}
-  </main>
+    <nav class="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+      <div>
+        <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Inicio</p>
+        <a href="{% url 'dashboard' %}" onclick="cerrarSidebarMovil()"
+           class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'dashboard' %}bg-brand-50 text-brand-700{% else %}text-gray-600 hover:bg-gray-100 hover:text-gray-900{% endif %}">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
+          Bienvenida
+        </a>
+      </div>
 
-  <footer class="border-t border-gray-200 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <p class="text-sm text-gray-400 text-center">&copy; 2026 StockSys - Sistema de Control de Stock</p>
+      <div>
+        <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Operación</p>
+        <a href="{% url 'producto_lista' %}" onclick="cerrarSidebarMovil()"
+           class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'producto_lista' or request.resolver_match.url_name == 'producto_detalle' or request.resolver_match.url_name == 'producto_form' %}bg-brand-50 text-brand-700{% else %}text-gray-600 hover:bg-gray-100 hover:text-gray-900{% endif %}">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+          Productos & Stock
+        </a>
+        <a href="{% url 'movimientos_lista' %}" onclick="cerrarSidebarMovil()"
+           class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'movimientos_lista' or request.resolver_match.url_name == 'stock_movimiento' %}bg-brand-50 text-brand-700{% else %}text-gray-600 hover:bg-gray-100 hover:text-gray-900{% endif %}">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          Movimientos
+        </a>
+      </div>
+
+      {% if es_admin %}
+      <div>
+        <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Análisis</p>
+        <a href="{% url 'reporte' %}" onclick="cerrarSidebarMovil()"
+           class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'reporte' %}bg-brand-50 text-brand-700{% else %}text-gray-600 hover:bg-gray-100 hover:text-gray-900{% endif %}">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          Reportes
+        </a>
+      </div>
+      {% endif %}
+
+      <div>
+        <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Organización</p>
+        <a href="{% url 'categoria_lista' %}" onclick="cerrarSidebarMovil()"
+           class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'categoria_lista' or request.resolver_match.url_name == 'atributo_lista' or request.resolver_match.url_name == 'categoria_form' or request.resolver_match.url_name == 'atributo_form' %}bg-brand-50 text-brand-700{% else %}text-gray-600 hover:bg-gray-100 hover:text-gray-900{% endif %}">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
+          Categorías y atributos
+        </a>
+      </div>
+
+      {% if es_admin %}
+      <div>
+        <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">Acceso</p>
+        <a href="{% url 'clave_invitado' %}" onclick="cerrarSidebarMovil()"
+           class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition {% if request.resolver_match.url_name == 'clave_invitado' %}bg-brand-50 text-brand-700{% else %}text-gray-600 hover:bg-gray-100 hover:text-gray-900{% endif %}">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
+          Clave de invitado
+        </a>
+      </div>
+      {% endif %}
+    </nav>
+
+    <div class="border-t border-gray-200 p-3">
+      <a href="{% url 'nosotros' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        Conócenos
+      </a>
+      <a href="https://tienditaweb.vercel.app" target="_blank" rel="noopener noreferrer"
+         class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-900">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+        Ver tienda
+      </a>
     </div>
-  </footer>
+  </aside>
+  {% endif %}
+
+  <div class="flex min-h-screen flex-col {% if user.is_authenticated %}lg:pl-64{% endif %}">
+    <header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
+      {% if user.is_authenticated %}
+      <button type="button" onclick="toggleSidebar()" aria-label="Abrir menú"
+              class="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      {% endif %}
+
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold">{% block section_title %}StockSys{% endblock %}</p>
+        {% if user.is_authenticated %}
+        <p class="hidden truncate text-xs text-gray-500 sm:block">{{ user.perfil.empresa.nombre }}</p>
+        {% endif %}
+      </div>
+
+      <div class="ml-auto flex items-center gap-2 sm:gap-4">
+        {% if es_invitado %}
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Invitado · <span data-countdown="{{ guest_restante_seg|default_if_none:28800 }}">--:--</span>
+        </span>
+        {% endif %}
+
+        <button type="button" onclick="toggleTheme()" aria-label="Cambiar tema"
+                class="rounded-lg p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900" title="Cambiar tema">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg xmlns="http://www.w3.org/2000/svg" class="hidden h-5 w-5 dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+        </button>
+
+        {% if user.is_authenticated %}
+        <div class="hidden items-center gap-3 border-l border-gray-200 pl-4 sm:flex">
+          <div class="text-right">
+            <p class="text-xs font-medium">{{ user.get_full_name|default:user.username }}</p>
+            <p class="text-[11px] text-gray-500">{% if es_admin %}Administrador{% else %}Empleado{% endif %}</p>
+          </div>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="text-xs font-medium text-red-500 transition hover:text-red-700">Salir</button>
+          </form>
+        </div>
+        {% else %}
+        <a href="{% url 'login' %}" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700">
+          Iniciar Sesión
+        </a>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="flex-1">
+      {% if messages %}
+      <div class="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
+        {% for message in messages %}
+        <div class="mb-3 rounded-lg border px-4 py-3 text-sm {% if message.tags == 'success' %}border-green-200 bg-green-50 text-green-700{% elif message.tags == 'error' %}border-red-200 bg-red-50 text-red-700{% else %}border-amber-200 bg-amber-50 text-amber-700{% endif %}">
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-gray-200 bg-white">
+      <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <p class="text-center text-xs text-gray-400">&copy; 2026 StockSys - Sistema de Control de Stock</p>
+      </div>
+    </footer>
+  </div>
 
   <script>
   (function () {
@@ -199,6 +297,26 @@
       var root = document.documentElement;
       var dark = root.classList.toggle('dark');
       localStorage.setItem('stocksys-theme', dark ? 'dark' : 'light');
+    };
+    window.toggleSidebar = function () {
+      var sidebar = document.getElementById('sidebar');
+      var overlay = document.getElementById('sidebar-overlay');
+      if (!sidebar || !overlay) return;
+      var abierto = sidebar.classList.contains('translate-x-0');
+      if (abierto) {
+        sidebar.classList.remove('translate-x-0');
+        overlay.classList.add('hidden');
+      } else {
+        sidebar.classList.add('translate-x-0');
+        overlay.classList.remove('hidden');
+      }
+    };
+    window.cerrarSidebarMovil = function () {
+      if (window.innerWidth >= 1024) return;
+      var sidebar = document.getElementById('sidebar');
+      var overlay = document.getElementById('sidebar-overlay');
+      if (sidebar) sidebar.classList.remove('translate-x-0');
+      if (overlay) overlay.classList.add('hidden');
     };
   })();
   </script>

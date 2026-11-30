@@ -1,6 +1,7 @@
 {% extends "inventory/base.html" %}
 
 {% block title %}{% if producto %}Editar Producto{% else %}Agregar Producto{% endif %}{% endblock %}
+{% block section_title %}{% if producto %}Editar producto{% else %}Nuevo producto{% endif %}{% endblock %}
 
 {% block content %}
 <div class="min-h-screen bg-gray-100">
@@ -12,14 +13,6 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
       <h2 class="text-xl font-bold text-gray-900 mb-1">{% if producto %}Editar Producto{% else %}Agregar Producto{% endif %}</h2>
       <p class="text-sm text-gray-500 mb-6">{% if producto %}Actualizá los datos del producto{% else %}Agregá un nuevo producto al inventario{% endif %}</p>
-
-      {% if messages %}
-      {% for message in messages %}
-      <div class="bg-{% if message.tags == 'success' %}green{% else %}red{% endif %}-50 border border-{% if message.tags == 'success' %}green{% else %}red{% endif %}-200 text-{% if message.tags == 'success' %}green{% else %}red{% endif %}-700 text-sm rounded-lg px-4 py-3 mb-4">
-        {{ message }}
-      </div>
-      {% endfor %}
-      {% endif %}
 
       <form method="post" class="space-y-4">
         {% csrf_token %}

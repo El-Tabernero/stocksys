@@ -2,9 +2,11 @@ from datetime import datetime
 
 from django.utils import timezone
 
+from .decorators import es_admin, es_invitado
+
 
 def guest(request):
-    es_guest = bool(request.session.get('is_guest'))
+    es_guest = es_invitado(request)
     restante = None
     expira = request.session.get('guest_expires_at')
     if es_guest and expira:
@@ -19,4 +21,5 @@ def guest(request):
     return {
         'es_invitado': es_guest,
         'guest_restante_seg': restante,
+        'es_admin': es_admin(request),
     }
