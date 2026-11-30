@@ -1,5 +1,6 @@
 from django.urls import path
 from . import api as api_views
+from . import api_mobile
 from . import views
 
 urlpatterns = [
@@ -35,4 +36,10 @@ urlpatterns = [
     path('api/empresas/<int:empresa_pk>/categorias/', api_views.api_categorias, name='api_categorias'),
     path('api/empresas/<int:empresa_pk>/ordenes/', api_views.api_crear_orden, name='api_crear_orden'),
     path('api/ordenes/<uuid:pk>/', api_views.api_orden_detalle, name='api_orden_detalle'),
+
+    # App móvil (Etapa 1: autenticación por token). La API pública de arriba
+    # no se modifica; todo lo nuevo vive bajo /api/mobile/.
+    path('api/mobile/auth/token/', api_mobile.MobileAuthTokenView.as_view(), name='mobile_auth_token'),
+    path('api/mobile/auth/invitado/', api_mobile.MobileInvitadoTokenView.as_view(), name='mobile_auth_invitado'),
+    path('api/mobile/me/', api_mobile.MeView.as_view(), name='mobile_me'),
 ]
