@@ -42,4 +42,12 @@ urlpatterns = [
     path('api/mobile/auth/token/', api_mobile.MobileAuthTokenView.as_view(), name='mobile_auth_token'),
     path('api/mobile/auth/invitado/', api_mobile.MobileInvitadoTokenView.as_view(), name='mobile_auth_invitado'),
     path('api/mobile/me/', api_mobile.MeView.as_view(), name='mobile_me'),
+
+    # Etapa 2: lectura (dashboard, catálogo, historial y organización).
+    path('api/mobile/dashboard/', api_mobile.DashboardView.as_view(), name='mobile_dashboard'),
+    path('api/mobile/productos/', api_mobile.ProductosView.as_view(), name='mobile_productos'),
+    path('api/mobile/productos/<int:pk>/', api_mobile.ProductoDetalleView.as_view(), name='mobile_producto_detalle'),
+    path('api/mobile/movimientos/', api_mobile.MovimientosView.as_view(), name='mobile_movimientos'),
+    path('api/mobile/categorias/', api_mobile.CategoriasView.as_view(), name='mobile_categorias'),
+    path('api/mobile/atributos/', api_mobile.AtributosView.as_view(), name='mobile_atributos'),
 ]

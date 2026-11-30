@@ -1,0 +1,149 @@
+"""Serializers de la API móvil (Etapa 2, solo lectura).
+
+No se tocan los serializers de la API pública (`inventory/serializers.py`).
+El estado (`en`/`bajo`/`sin`) y los atributos agrupados replican los umbrales
+que ya usa el panel (`inventory/views.py:producto_lista`) y `charts.py`.
+"""
+
+from rest_framework import serializers
+
+from .models import Atributo, Categoria, MovimientoStock, OpcionAtributo, Producto
+
+
+def _src_absoluto(request, src):
+    """Convierte `/media/...` en URL absoluta; deja intactos los links externos."""
+    if not src:
+        return None
+    if request is not None and src.startswith('/'):
+        return request.build_absolute_uri(src)
+    return src
+
+
+def _atributos_agrupados(producto):
+    """Igual que `Producto.atributos_agrupados` pero apoyado en el prefetch.
+
+    La propiedad del modelo hace `self.opciones.select_related(...)`, que
+    descarta la caché del prefetch; acá se recorre `opciones.all()` sin query
+    extra (las vistas prefetchean `opciones__atributo`).
+    """
+    resultado = {}
+    for opcion in producto.opciones.all():
+        resultado.setdefault(opcion.atributo.nombre, []).append(opcion.valor)
+    return resultado
+
+
+def _estado(producto):
+    if producto.stock_actual <= 0:
+        return 'sin'
+    if producto.stock_actual <= producto.stock_minimo:
+        return 'bajo'
+    return 'en'
+
+
+class ProductoMobileSerializer(serializers.ModelSerializer):
+    categoria = serializers.SerializerMethodField()
+    atributos = serializers.SerializerMethodField()
+    estado = serializers.SerializerMethodField()
+    imagen = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Producto
+        fields = [
+            'id', 'nombre', 'codigo_barras', 'categoria', 'atributos',
+            'stock_actual', 'stock_minimo', 'estado', 'precio_venta', 'imagen',
+        ]
+
+    def get_categoria(self, obj):
+        return obj.categoria.nombre if obj.categoria_id else None
+
+    def get_atributos(self, obj):
+        return _atributos_agrupados(obj)
+
+    def get_estado(self, obj):
+        return _estado(obj)
+
+    def get_imagen(self, obj):
+        imagenes = obj.imagenes.all()
+        if not imagenes:
+            return None
+        return _src_absoluto(self.context.get('request'), imagenes[0].src)
+
+
+class ProductoMobileDetalleSerializer(ProductoMobileSerializer):
+    imagenes = serializers.SerializerMethodField()
+    movimientos = serializers.SerializerMethodField()
+
+    class Meta(ProductoMobileSerializer.Meta):
+        fields = ProductoMobileSerializer.Meta.fields + [
+            'descripcion', 'precio_costo', 'imagenes', 'movimientos',
+        ]
+
+    def get_imagenes(self, obj):
+        request = self.context.get('request')
+        return [
+            {'id': imagen.pk, 'src': _src_absoluto(request, imagen.src), 'origen': imagen.origen}
+            for imagen in obj.imagenes.all()
+        ]
+
+    def get_movimientos(self, obj):
+        movimientos = self.context.get('movimientos')
+        if movimientos is None:
+            movimientos = (
+                obj.movimientos.select_related('usuario')
+                .order_by('-fecha', '-id')[:5]
+            )
+        return MovimientoMobileSerializer(movimientos, many=True).data
+
+
+class MovimientoMobileSerializer(serializers.ModelSerializer):
+    producto = serializers.IntegerField(source='producto_id', read_only=True)
+    producto_nombre = serializers.CharField(source='producto.nombre', read_only=True)
+    usuario = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MovimientoStock
+        fields = [
+            'id', 'producto', 'producto_nombre', 'tipo', 'cantidad',
+            'motivo', 'fecha', 'usuario',
+        ]
+
+    def get_usuario(self, obj):
+        if not obj.usuario_id:
+            return None
+        return (obj.usuario.get_full_name() or '').strip() or obj.usuario.username
+
+
+class ActividadRecienteSerializer(serializers.ModelSerializer):
+    """Forma compacta del dashboard: el nombre del producto, no el id."""
+
+    producto = serializers.CharField(source='producto.nombre', read_only=True)
+
+    class Meta:
+        model = MovimientoStock
+        fields = ['id', 'producto', 'tipo', 'cantidad', 'fecha']
+
+
+class CategoriaMobileSerializer(serializers.ModelSerializer):
+    cantidad_productos = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Categoria
+        fields = ['id', 'nombre', 'descripcion', 'cantidad_productos']
+
+
+class OpcionAtributoMobileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OpcionAtributo
+        fields = ['id', 'valor']
+
+
+class AtributoMobileSerializer(serializers.ModelSerializer):
+    opciones = OpcionAtributoMobileSerializer(many=True, read_only=True)
+    cantidad_opciones = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Atributo
+        fields = ['id', 'nombre', 'opciones', 'cantidad_opciones']
+
+    def get_cantidad_opciones(self, obj):
+        return len(obj.opciones.all())

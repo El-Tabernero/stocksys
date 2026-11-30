@@ -10,18 +10,33 @@ Reglas que se respetan acá:
 """
 
 from django.contrib.auth import authenticate
+from django.db.models import Count, F, Prefetch, Q
+from django.shortcuts import get_object_or_404
+from django.utils.dateparse import parse_date
 from rest_framework import status
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.authtoken.models import Token
 from rest_framework.authtoken.serializers import AuthTokenSerializer
 from rest_framework.authtoken.views import ObtainAuthToken
-from rest_framework.exceptions import AuthenticationFailed, ValidationError
+from rest_framework.exceptions import (
+    AuthenticationFailed, PermissionDenied, ValidationError,
+)
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import GuestKey, PerfilUsuario
+from .charts import barras_categoria, donut_estados, serie_movimientos
+from .models import (
+    Atributo, Categoria, GuestKey, MovimientoStock, OpcionAtributo,
+    PerfilUsuario, Producto,
+)
 from .permissions import usuario_es_invitado
+from .serializers_mobile import (
+    ActividadRecienteSerializer, AtributoMobileSerializer,
+    CategoriaMobileSerializer, MovimientoMobileSerializer,
+    ProductoMobileDetalleSerializer, ProductoMobileSerializer,
+)
 from .views import _obtener_usuario_invitado
 
 
@@ -168,3 +183,269 @@ class MeView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         return Response(_datos_usuario(request.user))
+
+
+# ---------------------------------------------------------------------------
+# Etapa 2 — endpoints de solo lectura
+# ---------------------------------------------------------------------------
+
+class MobileReadView(APIView):
+    """Base de lectura: token obligatorio y empresa derivada del usuario."""
+
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get_empresa(self, request):
+        perfil = getattr(request.user, 'perfil', None)
+        if perfil is None:
+            raise PermissionDenied('El usuario no tiene un perfil de empresa asignado.')
+        return perfil.empresa
+
+
+class MobilePagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = None
+    max_page_size = 20
+
+
+def _int_param(request, nombre):
+    valor = request.query_params.get(nombre)
+    if valor in (None, ''):
+        return None
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        raise ValidationError({nombre: ['Debe ser un número entero.']})
+
+
+def _opciones_param(request):
+    """Lee `?opcion=1&opcion=2` o `?opcion=1,2`."""
+    ids = []
+    for valor in request.query_params.getlist('opcion'):
+        for parte in str(valor).split(','):
+            parte = parte.strip()
+            if not parte:
+                continue
+            try:
+                ids.append(int(parte))
+            except ValueError:
+                raise ValidationError({'opcion': ['Debe ser un número entero.']})
+    return ids
+
+
+def _fecha_param(request, nombre):
+    valor = request.query_params.get(nombre, '').strip()
+    if not valor:
+        return None
+    fecha = parse_date(valor)
+    if fecha is None:
+        raise ValidationError({nombre: ['Usá el formato AAAA-MM-DD.']})
+    return fecha
+
+
+def _productos_qs(empresa):
+    return (
+        Producto.objects.filter(empresa=empresa)
+        .select_related('categoria')
+        .prefetch_related(
+            Prefetch(
+                'opciones',
+                queryset=OpcionAtributo.objects.select_related('atributo'),
+            ),
+            'imagenes',
+        )
+    )
+
+
+def _filtrar_productos(productos, request, empresa):
+    """Mismos filtros y orden que `producto_lista` del panel."""
+    query = request.query_params.get('q', '').strip()
+    if query:
+        productos = productos.filter(
+            Q(nombre__icontains=query) | Q(codigo_barras__icontains=query)
+        )
+
+    categoria_id = _int_param(request, 'categoria')
+    if categoria_id is not None:
+        productos = productos.filter(categoria_id=categoria_id)
+
+    opcion_ids = _opciones_param(request)
+    if opcion_ids:
+        # OR dentro de un mismo atributo, AND entre atributos distintos:
+        # elegir "Rojo" y "Azul" en Color muestra ambos productos.
+        por_atributo = {}
+        opciones = OpcionAtributo.objects.filter(
+            pk__in=opcion_ids, atributo__empresa=empresa,
+        ).values_list('atributo_id', 'pk')
+        for atributo_id, opcion_id in opciones:
+            por_atributo.setdefault(atributo_id, []).append(opcion_id)
+        for ids in por_atributo.values():
+            productos = productos.filter(opciones__id__in=ids)
+        productos = productos.distinct()
+
+    estado = request.query_params.get('estado', '')
+    if estado:
+        if estado == 'en':
+            productos = productos.filter(stock_actual__gt=F('stock_minimo'))
+        elif estado == 'bajo':
+            productos = productos.filter(
+                stock_actual__gt=0, stock_actual__lte=F('stock_minimo'),
+            )
+        elif estado == 'sin':
+            productos = productos.filter(stock_actual=0)
+        else:
+            raise ValidationError({'estado': ['Valores válidos: en, bajo, sin.']})
+
+    orden = request.query_params.get('orden', '')
+    ordenes = {'nombre': 'nombre', 'precio': '-precio_venta', 'stock': '-stock_actual'}
+    if orden:
+        if orden not in ordenes:
+            raise ValidationError({'orden': ['Valores válidos: nombre, precio, stock.']})
+        productos = productos.order_by(ordenes[orden])
+    else:
+        productos = productos.order_by('-id')
+
+    return productos
+
+
+class DashboardView(MobileReadView):
+    """GET /api/mobile/dashboard/ — KPIs, 4 series, donut, barras y actividad."""
+
+    def get(self, request):
+        empresa = self.get_empresa(request)
+        productos = Producto.objects.filter(empresa=empresa)
+
+        total_productos = productos.count()
+        en_stock = productos.filter(stock_actual__gt=F('stock_minimo')).count()
+        stock_bajo = productos.filter(
+            stock_actual__gt=0, stock_actual__lte=F('stock_minimo'),
+        ).count()
+        sin_stock = productos.filter(stock_actual=0).count()
+
+        movimientos = (
+            MovimientoStock.objects.filter(empresa=empresa)
+            .select_related('producto')
+            .order_by('-fecha', '-id')[:10]
+        )
+
+        return Response({
+            'kpis': {
+                'total_productos': total_productos,
+                'en_stock': en_stock,
+                'stock_bajo': stock_bajo,
+                'sin_stock': sin_stock,
+            },
+            'series': {
+                'semana': serie_movimientos(empresa, dias=7),
+                'mes': serie_movimientos(empresa, dias=30),
+                'trimestre': serie_movimientos(empresa, dias=90, granularidad='semana'),
+                'semestre': serie_movimientos(empresa, dias=180, granularidad='mes'),
+            },
+            'donut': donut_estados(empresa),
+            'barras': barras_categoria(empresa),
+            'alerta': {'sin_stock': sin_stock, 'stock_bajo': stock_bajo},
+            'actividad_reciente': ActividadRecienteSerializer(movimientos, many=True).data,
+        })
+
+
+class ProductosView(MobileReadView):
+    """GET /api/mobile/productos/ — lista paginada de a 20 y filtrable."""
+
+    def get(self, request):
+        empresa = self.get_empresa(request)
+        productos = _filtrar_productos(_productos_qs(empresa), request, empresa)
+
+        paginador = MobilePagination()
+        pagina = paginador.paginate_queryset(productos, request, view=self)
+        serializer = ProductoMobileSerializer(
+            pagina, many=True, context={'request': request},
+        )
+        return paginador.get_paginated_response(serializer.data)
+
+
+class ProductoDetalleView(MobileReadView):
+    """GET /api/mobile/productos/<pk>/ — ficha + últimos 5 movimientos."""
+
+    def get(self, request, pk):
+        empresa = self.get_empresa(request)
+        producto = get_object_or_404(_productos_qs(empresa), pk=pk)
+        movimientos = (
+            MovimientoStock.objects.filter(producto=producto)
+            .select_related('producto', 'usuario')
+            .order_by('-fecha', '-id')[:5]
+        )
+        serializer = ProductoMobileDetalleSerializer(
+            producto,
+            context={'request': request, 'movimientos': movimientos},
+        )
+        return Response(serializer.data)
+
+
+class MovimientosView(MobileReadView):
+    """GET /api/mobile/movimientos/ — historial paginado y filtrable."""
+
+    def get(self, request):
+        empresa = self.get_empresa(request)
+        movimientos = MovimientoStock.objects.filter(empresa=empresa).select_related(
+            'producto', 'usuario',
+        )
+
+        query = request.query_params.get('q', '').strip()
+        if query:
+            movimientos = movimientos.filter(
+                Q(producto__nombre__icontains=query)
+                | Q(producto__codigo_barras__icontains=query)
+            )
+
+        tipo = request.query_params.get('tipo', '')
+        if tipo:
+            if tipo not in ('IN', 'OUT', 'ADJ'):
+                raise ValidationError({'tipo': ['Valores válidos: IN, OUT, ADJ.']})
+            movimientos = movimientos.filter(tipo=tipo)
+
+        producto_id = _int_param(request, 'producto')
+        if producto_id is not None:
+            movimientos = movimientos.filter(producto_id=producto_id)
+
+        desde = _fecha_param(request, 'desde')
+        if desde is not None:
+            movimientos = movimientos.filter(fecha__date__gte=desde)
+
+        hasta = _fecha_param(request, 'hasta')
+        if hasta is not None:
+            movimientos = movimientos.filter(fecha__date__lte=hasta)
+
+        movimientos = movimientos.order_by('-fecha', '-id')
+
+        paginador = MobilePagination()
+        pagina = paginador.paginate_queryset(movimientos, request, view=self)
+        serializer = MovimientoMobileSerializer(pagina, many=True)
+        return paginador.get_paginated_response(serializer.data)
+
+
+class CategoriasView(MobileReadView):
+    """GET /api/mobile/categorias/ — categorías con cantidad de productos."""
+
+    def get(self, request):
+        empresa = self.get_empresa(request)
+        categorias = (
+            Categoria.objects.filter(empresa=empresa)
+            .annotate(cantidad_productos=Count('productos'))
+            .order_by('nombre')
+        )
+        return Response(CategoriaMobileSerializer(categorias, many=True).data)
+
+
+class AtributosView(MobileReadView):
+    """GET /api/mobile/atributos/ — atributos con sus opciones."""
+
+    def get(self, request):
+        empresa = self.get_empresa(request)
+        atributos = (
+            Atributo.objects.filter(empresa=empresa)
+            .prefetch_related(
+                Prefetch('opciones', queryset=OpcionAtributo.objects.order_by('valor')),
+            )
+            .order_by('nombre')
+        )
+        return Response(AtributoMobileSerializer(atributos, many=True).data)
