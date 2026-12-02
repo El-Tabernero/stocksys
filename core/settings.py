@@ -46,10 +46,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# API: orígenes permitidos para el futuro frontend React
+# API: orígenes permitidos para el frontend React y la PWA móvil
 CORS_ALLOWED_ORIGINS = os.environ.get(
     'DJANGO_CORS_ALLOWED_ORIGINS',
-    'http://localhost:5173,http://127.0.0.1:5173,https://tienditaweb.vercel.app'
+    'http://localhost:5173,http://127.0.0.1:5173,'
+    'http://localhost:4173,http://127.0.0.1:4173,'
+    'https://tienditaweb.vercel.app'
 ).split(',')
 
 REST_FRAMEWORK = {

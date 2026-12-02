@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="StockSys">
+  <rect width="512" height="512" rx="96" fill="#0b1220" />
+  <polygon points="256,154 389,215 256,276 123,215" fill="#5eead4" />
+  <polygon points="123,215 256,276 256,399 123,338" fill="#14b8a6" />
+  <polygon points="389,215 256,276 256,399 389,338" fill="#0f766e" />
+</svg>

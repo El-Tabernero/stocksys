@@ -1,0 +1,24 @@
+{
+  "name": "stocksys-webapp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "StockSys WebApp - PWA móvil de consulta (Etapa 3)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "oxlint",
+    "iconos": "python scripts/generar_iconos.py"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "vite": "^8.4.0"
+  }
+}
