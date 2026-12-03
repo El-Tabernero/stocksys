@@ -1,4 +1,5 @@
 <div class="w-full overflow-hidden">
+  {% load l10n %}
   <svg viewBox="0 0 600 170" class="h-52 w-full text-gray-500 sm:h-60" role="img"
        aria-label="Gráfico de entradas y salidas de stock">
     <title>Entradas y salidas: {{ serie.total_entradas }} entradas y {{ serie.total_salidas }} salidas</title>
@@ -12,7 +13,7 @@
     <polyline class="chart-linea" stroke="#ef4444" points="{{ serie.linea_salidas }}"></polyline>
 
     {% for marca in serie.eje_x %}
-    <text class="chart-eje" x="{{ marca.x }}" y="163" text-anchor="middle">{{ marca.label }}</text>
+    <text class="chart-eje" x="{{ marca.x|unlocalize }}" y="163" text-anchor="middle">{{ marca.label }}</text>
     {% endfor %}
   </svg>
   <div class="mt-2 flex flex-wrap items-center justify-center gap-5 text-xs text-gray-500">

@@ -1,5 +1,5 @@
 {% extends "inventory/base.html" %}
-{% load formato %}
+{% load formato l10n %}
 
 {% block title %}StockSys - Bienvenida{% endblock %}
 {% block section_title %}Bienvenida{% endblock %}
@@ -149,9 +149,9 @@
       <svg viewBox="0 0 360 130" class="h-44 w-full" role="img" aria-label="Stock por categoría">
         <line class="chart-grid" x1="0" y1="110" x2="360" y2="110"></line>
         {% for b in barras_categoria.barras %}
-        <rect x="{{ b.x }}" y="{{ b.y }}" width="56" height="{{ b.h }}" rx="4" fill="#1468f5" opacity="0.85"></rect>
-        <text class="chart-eje" x="{{ b.x|add:28 }}" y="{{ b.y|add:-5 }}" text-anchor="middle">{{ b.total }}</text>
-        <text class="chart-eje" x="{{ b.x|add:28 }}" y="124" text-anchor="middle">{{ b.nombre }}</text>
+        <rect x="{{ b.x|unlocalize }}" y="{{ b.y|unlocalize }}" width="56" height="{{ b.h|unlocalize }}" rx="4" fill="#1468f5" opacity="0.85"></rect>
+        <text class="chart-eje" x="{{ b.x|add:28|unlocalize }}" y="{{ b.y|add:-5|unlocalize }}" text-anchor="middle">{{ b.total }}</text>
+        <text class="chart-eje" x="{{ b.x|add:28|unlocalize }}" y="124" text-anchor="middle">{{ b.nombre }}</text>
         {% endfor %}
       </svg>
       {% endif %}
