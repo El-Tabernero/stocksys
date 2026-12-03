@@ -1,0 +1,103 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}StockSys - Clientes{% endblock %}
+{% block section_title %}Clientes{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Clientes de la tienda</h1>
+      <p class="mt-1 text-sm text-gray-500">Personas que compraron en {{ user.perfil.empresa.nombre }}. {{ total_clientes }} registrada{{ total_clientes|pluralize:"s" }}.</p>
+    </div>
+  </div>
+
+  <details class="mb-5 rounded-xl border border-gray-200 bg-white shadow-sm">
+    <summary class="flex cursor-pointer items-center justify-between px-5 py-4 text-sm font-semibold">
+      <span class="flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" /></svg>
+        Buscar cliente
+      </span>
+      <span class="text-xs font-normal text-gray-400">Desplegar</span>
+    </summary>
+    <div class="border-t border-gray-200 px-5 py-4">
+      <form method="get" class="flex flex-wrap items-end gap-3">
+        <label class="min-w-[240px] flex-1 text-xs font-medium text-gray-500">
+          Nombre, email o teléfono
+          <input type="text" name="q" value="{{ query }}" placeholder="Ej. Ana, ana@correo.com o 11..."
+                 class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+        </label>
+        <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700">Buscar</button>
+        <a href="{% url 'clientes_lista' %}" class="pb-2 text-sm font-medium text-red-500 hover:text-red-700">Limpiar</a>
+      </form>
+    </div>
+  </details>
+
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Cliente</th>
+            <th class="px-5 py-3">Teléfono</th>
+            <th class="px-5 py-3">Compras</th>
+            <th class="px-5 py-3">Total comprado</th>
+            <th class="px-5 py-3">Última compra</th>
+            <th class="px-5 py-3">Stock</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for c in clientes %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3">
+              <a href="{% url 'cliente_detalle' c.pk %}" class="font-medium text-gray-900 hover:text-brand-700 hover:underline">{{ c.nombre }}</a>
+              <p class="text-xs text-gray-400">{{ c.email }}</p>
+            </td>
+            <td class="px-5 py-3 text-gray-600">{{ c.telefono|default:"—" }}</td>
+            <td class="px-5 py-3 text-gray-600">
+              {{ c.compras_count }} compra{{ c.compras_count|pluralize:"s" }}
+              {% if c.canceladas_count %}
+              <p class="text-xs text-gray-400">{{ c.canceladas_count }} cancelada{{ c.canceladas_count|pluralize:"s" }}</p>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3 font-semibold text-gray-900">${{ c.total_comprado|default:0|currency_ar }}</td>
+            <td class="px-5 py-3 text-gray-600">
+              {% if c.ultima_compra %}{{ c.ultima_compra|date:"d/m/Y H:i" }}{% else %}<span class="text-gray-300">—</span>{% endif %}
+            </td>
+            <td class="px-5 py-3">
+              {% if c.sin_reponer %}
+              <a href="{% url 'cliente_detalle' c.pk %}" class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800 hover:bg-red-200">Reponer stock</a>
+              {% else %}
+              <span class="text-gray-300">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="px-5 py-14 text-center text-gray-400">No hay clientes con estos filtros.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if clientes.has_other_pages %}
+    <div class="flex items-center justify-between border-t border-gray-200 px-5 py-4 text-sm">
+      {% if clientes.has_previous %}
+      <a href="?q={{ query }}&page={{ clientes.previous_page_number }}"
+         class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">← Anterior</a>
+      {% else %}
+      <span class="text-gray-300">← Anterior</span>
+      {% endif %}
+      <span class="text-gray-500">Página {{ clientes.number }} de {{ clientes.paginator.num_pages }}</span>
+      {% if clientes.has_next %}
+      <a href="?q={{ query }}&page={{ clientes.next_page_number }}"
+         class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">Siguiente →</a>
+      {% else %}
+      <span class="text-gray-300">Siguiente →</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

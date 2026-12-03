@@ -11,14 +11,14 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
-from django.db.models import F, Q, Count, Sum
+from django.db.models import F, Q, Count, Max, Min, Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django import forms
 from .charts import barras_categoria, donut_estados, serie_movimientos
 from .models import (
     Empresa, PerfilUsuario, Categoria, Atributo, OpcionAtributo,
-    Producto, ProductoImagen, MovimientoStock, GuestKey, Orden,
+    Producto, ProductoImagen, MovimientoStock, GuestKey, Cliente, Orden,
 )
 from .decorators import requiere_admin
 from . import ordenes as reglas_compras
@@ -701,6 +701,94 @@ def compra_reponer(request, pk):
         else:
             messages.success(request, 'Stock repuesto correctamente.')
     return redirect('compra_detalle', pk=compra.pk)
+
+
+# Compras válidas de un cliente: las canceladas no suman al historial de gasto.
+def _compras_validas(empresa):
+    return Q(ordenes__empresa=empresa) & ~Q(
+        ordenes__estado=Orden.Estado.CANCELADA,
+    )
+
+
+@login_required(login_url='login')
+def clientes_lista(request):
+    """Compradores de la tienda con su historial resumido."""
+    empresa = request.user.perfil.empresa
+    query = request.GET.get('q', '').strip()
+
+    validas = _compras_validas(empresa)
+    clientes = Cliente.objects.filter(empresa=empresa).annotate(
+        compras_count=Count('ordenes', filter=validas),
+        total_comprado=Sum('ordenes__total', filter=validas),
+        ultima_compra=Max('ordenes__created_at', filter=validas),
+        canceladas_count=Count(
+            'ordenes',
+            filter=Q(
+                ordenes__empresa=empresa,
+                ordenes__estado=Orden.Estado.CANCELADA,
+            ),
+        ),
+        sin_reponer=Count(
+            'ordenes',
+            filter=Q(
+                ordenes__empresa=empresa,
+                ordenes__estado=Orden.Estado.CANCELADA,
+                ordenes__stock_repuesto_en__isnull=True,
+            ),
+        ),
+    )
+    if query:
+        clientes = clientes.filter(
+            Q(nombre__icontains=query)
+            | Q(email__icontains=query)
+            | Q(telefono__icontains=query)
+        )
+    clientes = clientes.order_by(
+        F('ultima_compra').desc(nulls_last=True), 'nombre',
+    )
+
+    paginator = Paginator(clientes, 20)
+    pagina = paginator.get_page(request.GET.get('page'))
+
+    return render(request, 'inventory/clientes_lista.html', {
+        'clientes': pagina,
+        'query': query,
+        'total_clientes': paginator.count,
+    })
+
+
+@login_required(login_url='login')
+def cliente_detalle(request, pk):
+    """Ficha del comprador y sus compras, siempre dentro de su empresa."""
+    empresa = request.user.perfil.empresa
+    cliente = get_object_or_404(Cliente, pk=pk, empresa=empresa)
+
+    compras = (
+        Orden.objects.filter(empresa=empresa, cliente=cliente)
+        .annotate(
+            items_count=Count('items'),
+            unidades=Sum('items__cantidad'),
+        )
+        .order_by('-created_at')
+    )
+
+    canceladas = Q(estado=Orden.Estado.CANCELADA)
+    resumen = Orden.objects.filter(empresa=empresa, cliente=cliente).aggregate(
+        compras=Count('id', filter=~canceladas),
+        total=Sum('total', filter=~canceladas),
+        canceladas=Count('id', filter=canceladas),
+        primera=Min('created_at', filter=~canceladas),
+        ultima=Max('created_at', filter=~canceladas),
+    )
+    resumen['ticket_promedio'] = (
+        resumen['total'] / resumen['compras'] if resumen['compras'] else 0
+    )
+
+    return render(request, 'inventory/clientes_detalle.html', {
+        'cliente': cliente,
+        'compras': compras,
+        'resumen': resumen,
+    })
 
 
 def _rangos_reportes():

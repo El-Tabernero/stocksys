@@ -134,7 +134,9 @@
         <dl class="mt-3 space-y-2 text-sm">
           <div>
             <dt class="text-xs text-gray-400">Nombre</dt>
-            <dd class="font-medium text-gray-900">{{ compra.cliente.nombre }}</dd>
+            <dd class="font-medium text-gray-900">
+              <a href="{% url 'cliente_detalle' compra.cliente.pk %}" class="hover:text-brand-700 hover:underline">{{ compra.cliente.nombre }}</a>
+            </dd>
           </div>
           <div>
             <dt class="text-xs text-gray-400">Email</dt>

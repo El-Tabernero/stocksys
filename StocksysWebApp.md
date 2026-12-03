@@ -397,6 +397,33 @@ cancelación en los dos modos.
 
 ---
 
+### Etapa 3.6 — Clientes de la tienda (~0,5 día)
+
+**Objetivo**: que el administrador vea quién compra, sin abrir compra por compra.
+
+**Entregables**
+- Panel `/clientes/`: listado de compradores con contacto, cantidad de compras,
+  total comprado, última compra y aviso de stock por reponer. Búsqueda por
+  nombre, email o teléfono y paginación de 20.
+- Detalle `/clientes/<id>/`: total gastado, compras, ticket promedio, primera y
+  última compra, más el historial completo con acceso a cada compra.
+- Los totales y conteos excluyen compras canceladas; el historial las muestra
+  con su estado.
+- Acceso al cliente desde la lista y el detalle de compras.
+
+**Vocabulario**
+- `Empresa` = la empresa que contrata StockSys (inquilino del SaaS).
+- `Cliente` = el comprador de la tienda de esa empresa. Son entidades distintas.
+
+**Criterios de aceptación**
+- Solo se ven clientes de la empresa del usuario; el de otra empresa responde 404.
+- EMPLEADO e invitado leen; no hay acciones de escritura.
+- Totales y conteos no incluyen compras canceladas.
+
+**Verificación**: `manage.py test inventory` (197 tests).
+
+---
+
 ### Etapa 4 — Escritura / administración (~2-3 días) → **producto completo**
 
 **Objetivo**: el gerente opera desde el celular.
@@ -522,6 +549,7 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 - [x] Etapa 2 — endpoints de lectura + charts
 - [x] Etapa 3 — SPA + PWA instalable (demo vendible) → verificada en Chrome (build, SW, offline, instalable); falta prueba en celular real
 - [x] Etapa 3.5 — Compras de la tienda en panel y mobile, con cancelación y reposición de stock
+- [x] Etapa 3.6 — Clientes de la tienda: listado y ficha con historial, solo lectura
 - [ ] Etapa 4 — escritura, reportes, botones de stock
 - [ ] Etapa 5 — extras cotizados aparte
 - [ ] Deploy backend + CORS + Vercel
@@ -545,3 +573,5 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 03/12/2026 | Etapa 3.5: compras visibles/operables en panel y mobile; auditoría en `Orden` (migración `0007`) |
 | 03/12/2026 | Cancelar una compra ofrece reponer el stock ahora o dejarlo pendiente para la devolución |
 | 03/12/2026 | Reportes y series excluyen ventas canceladas y sus reposiciones |
+| 03/12/2026 | `Empresa` es el inquilino del SaaS; `Cliente` es el comprador de su tienda |
+| 03/12/2026 | Etapa 3.6: sección Clientes con listado y ficha; sin cuentas ni login de compradores |

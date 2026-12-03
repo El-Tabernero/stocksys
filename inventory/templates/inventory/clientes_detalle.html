@@ -1,0 +1,122 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}StockSys - {{ cliente.nombre }}{% endblock %}
+{% block section_title %}Cliente{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <a href="{% url 'clientes_lista' %}" class="text-sm font-medium text-brand-600 hover:text-brand-700">&larr; Volver a Clientes</a>
+
+  <div class="mt-4 mb-6">
+    <h1 class="text-2xl font-bold">{{ cliente.nombre }}</h1>
+    <p class="mt-1 text-sm text-gray-500">
+      {{ cliente.email }}{% if cliente.telefono %} · {{ cliente.telefono }}{% endif %} · Cliente desde {{ cliente.created_at|date:"d/m/Y" }}
+    </p>
+  </div>
+
+  <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Total comprado</p>
+      <p class="mt-1 text-xl font-bold text-gray-900">${{ resumen.total|default:0|currency_ar }}</p>
+      <p class="text-xs text-gray-400">Sin compras canceladas</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Compras</p>
+      <p class="mt-1 text-xl font-bold text-gray-900">{{ resumen.compras }}</p>
+      <p class="text-xs text-gray-400">{{ resumen.canceladas }} cancelada{{ resumen.canceladas|pluralize:"s" }}</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Ticket promedio</p>
+      <p class="mt-1 text-xl font-bold text-gray-900">${{ resumen.ticket_promedio|currency_ar }}</p>
+      <p class="text-xs text-gray-400">Por compra válida</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Última compra</p>
+      <p class="mt-1 text-xl font-bold text-gray-900">{% if resumen.ultima %}{{ resumen.ultima|date:"d/m/Y" }}{% else %}—{% endif %}</p>
+      <p class="text-xs text-gray-400">{% if resumen.primera %}Primera: {{ resumen.primera|date:"d/m/Y" }}{% else %}Sin compras válidas{% endif %}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+    <div class="lg:col-span-2">
+      <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+          <h2 class="text-sm font-semibold text-gray-900">Historial de compras</h2>
+          <span class="text-xs text-gray-400">{{ compras|length }} en total</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                <th class="px-5 py-3">Compra</th>
+                <th class="px-5 py-3">Ítems</th>
+                <th class="px-5 py-3">Total</th>
+                <th class="px-5 py-3">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {% for c in compras %}
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3">
+                  <a href="{% url 'compra_detalle' c.pk %}" class="font-mono font-semibold text-brand-700 hover:underline">#{{ c.codigo }}</a>
+                  <p class="mt-0.5 text-xs text-gray-400">{{ c.created_at|date:"d/m/Y H:i" }}</p>
+                </td>
+                <td class="px-5 py-3 text-gray-600">
+                  {{ c.items_count }} ítem{{ c.items_count|pluralize:"s" }}
+                  <span class="text-xs text-gray-400">· {{ c.unidades|default:0 }} u.</span>
+                </td>
+                <td class="px-5 py-3 font-semibold text-gray-900">${{ c.total|currency_ar }}</td>
+                <td class="px-5 py-3">
+                  {% if c.estado == 'PENDIENTE' %}
+                  <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Pendiente</span>
+                  {% elif c.estado == 'PAGADA' %}
+                  <span class="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">Pagada</span>
+                  {% elif c.estado == 'ENVIADA' %}
+                  <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Enviada</span>
+                  {% else %}
+                  <span class="rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-medium text-gray-700">Cancelada</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="px-5 py-14 text-center text-gray-400">Este cliente todavía no tiene compras.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="space-y-6">
+      <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-gray-900">Contacto</h2>
+        <dl class="mt-3 space-y-2 text-sm">
+          <div>
+            <dt class="text-xs text-gray-400">Nombre</dt>
+            <dd class="font-medium text-gray-900">{{ cliente.nombre }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-400">Email</dt>
+            <dd class="break-all text-gray-700">{{ cliente.email }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-400">Teléfono</dt>
+            <dd class="text-gray-700">{{ cliente.telefono|default:"Sin registrar" }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-400">Alta</dt>
+            <dd class="text-gray-700">{{ cliente.created_at|date:"d/m/Y H:i" }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <p class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-500">
+        Los datos se completan en el checkout de la tienda. Si el cliente compra con el mismo email, sus compras se agrupan en esta ficha.
+      </p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

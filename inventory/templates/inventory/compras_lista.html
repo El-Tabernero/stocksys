@@ -82,7 +82,7 @@
               <p class="mt-0.5 text-xs text-gray-400">{{ c.created_at|date:"d/m/Y H:i" }}</p>
             </td>
             <td class="px-5 py-3">
-              <p class="font-medium text-gray-900">{{ c.cliente.nombre }}</p>
+              <a href="{% url 'cliente_detalle' c.cliente_id %}" class="font-medium text-gray-900 hover:text-brand-700 hover:underline">{{ c.cliente.nombre }}</a>
               <p class="text-xs text-gray-400">{{ c.cliente.email }}</p>
             </td>
             <td class="px-5 py-3 text-gray-600">
