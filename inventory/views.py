@@ -18,9 +18,10 @@ from django import forms
 from .charts import barras_categoria, donut_estados, serie_movimientos
 from .models import (
     Empresa, PerfilUsuario, Categoria, Atributo, OpcionAtributo,
-    Producto, ProductoImagen, MovimientoStock, GuestKey,
+    Producto, ProductoImagen, MovimientoStock, GuestKey, Orden,
 )
 from .decorators import requiere_admin
+from . import ordenes as reglas_compras
 
 
 class ProductoImagenForm(forms.Form):
@@ -574,6 +575,134 @@ def movimientos_lista(request):
     })
 
 
+# --- Compras (órdenes de la tienda) ----------------------------------------
+# Lectura para todos los usuarios de la empresa; estado y reposición de stock
+# solo para el administrador. La API pública del checkout no cambia.
+
+def _compra_de_la_empresa(request, pk):
+    return reglas_compras.compra_de_la_empresa(request.user.perfil.empresa, pk)
+
+
+@login_required(login_url='login')
+def compras_lista(request):
+    """Listado de compras de la tienda, filtrable por código, cliente y estado."""
+    empresa = request.user.perfil.empresa
+    query = request.GET.get('q', '').strip()
+    estado = request.GET.get('estado', '').strip().upper()
+    desde = parse_date(request.GET.get('desde', '') or '')
+    hasta = parse_date(request.GET.get('hasta', '') or '')
+
+    if estado and estado not in Orden.Estado.values:
+        estado = ''
+
+    compras = reglas_compras.compras_queryset(
+        empresa, query=query, estado=estado, desde=desde, hasta=hasta,
+    )
+
+    paginator = Paginator(compras, 20)
+    pagina = paginator.get_page(request.GET.get('page'))
+    resumen = Orden.objects.filter(empresa=empresa).aggregate(
+        pendientes=Count('id', filter=Q(estado=Orden.Estado.PENDIENTE)),
+        pagadas=Count('id', filter=Q(estado=Orden.Estado.PAGADA)),
+        enviadas=Count('id', filter=Q(estado=Orden.Estado.ENVIADA)),
+        canceladas=Count('id', filter=Q(estado=Orden.Estado.CANCELADA)),
+        sin_reponer=Count(
+            'id',
+            filter=Q(
+                estado=Orden.Estado.CANCELADA,
+                stock_repuesto_en__isnull=True,
+            ),
+        ),
+    )
+
+    return render(request, 'inventory/compras_lista.html', {
+        'compras': pagina,
+        'query': query,
+        'estado': estado,
+        'desde': desde,
+        'hasta': hasta,
+        'total_compras': paginator.count,
+        'resumen': resumen,
+        'estados': Orden.Estado.choices,
+    })
+
+
+@login_required(login_url='login')
+def compra_detalle(request, pk):
+    compra = _compra_de_la_empresa(request, pk)
+    movimientos = (
+        MovimientoStock.objects.filter(
+            empresa=compra.empresa,
+            motivo__in=[
+                reglas_compras.motivo_venta(compra),
+                reglas_compras.motivo_reposicion(compra),
+            ],
+        )
+        .select_related('producto', 'usuario')
+        .order_by('fecha', 'id')
+    )
+    return render(request, 'inventory/compras_detalle.html', {
+        'compra': compra,
+        'items': compra.items.select_related('producto').order_by('id'),
+        'movimientos': movimientos,
+        'acciones': reglas_compras.acciones_disponibles(compra),
+    })
+
+
+@login_required(login_url='login')
+@requiere_admin
+def compra_estado(request, pk):
+    """Avanza una compra: pendiente → pagada → enviada."""
+    compra = _compra_de_la_empresa(request, pk)
+    if request.method == 'POST':
+        try:
+            reglas_compras.cambiar_estado(
+                compra, request.POST.get('estado', ''), request.user,
+            )
+        except reglas_compras.OrdenError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, f'Compra {compra.codigo}: estado actualizado.')
+    return redirect('compra_detalle', pk=compra.pk)
+
+
+@login_required(login_url='login')
+@requiere_admin
+def compra_cancelar(request, pk):
+    """Cancela la compra, reponiendo el stock ahora o dejándolo pendiente."""
+    compra = _compra_de_la_empresa(request, pk)
+    if request.method == 'POST':
+        reponer = request.POST.get('reponer') == '1'
+        try:
+            reglas_compras.cancelar(compra, request.user, reponer_ahora=reponer)
+        except reglas_compras.OrdenError as error:
+            messages.error(request, str(error))
+        else:
+            if reponer:
+                messages.success(request, 'Compra cancelada y stock repuesto.')
+            else:
+                messages.success(
+                    request,
+                    'Compra cancelada. El stock quedó pendiente de reposición.',
+                )
+    return redirect('compra_detalle', pk=compra.pk)
+
+
+@login_required(login_url='login')
+@requiere_admin
+def compra_reponer(request, pk):
+    """Devuelve el stock de una compra cancelada que quedó pendiente."""
+    compra = _compra_de_la_empresa(request, pk)
+    if request.method == 'POST':
+        try:
+            reglas_compras.reponer_stock(compra, request.user)
+        except reglas_compras.OrdenError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, 'Stock repuesto correctamente.')
+    return redirect('compra_detalle', pk=compra.pk)
+
+
 def _rangos_reportes():
     hoy = timezone.localdate()
     return {
@@ -585,8 +714,24 @@ def _rangos_reportes():
 
 def _reporte_contexto(request, empresa, desde, hasta):
     filtro = Q(empresa=empresa, fecha__date__range=(desde, hasta))
-    salidas = MovimientoStock.objects.filter(filtro, tipo=MovimientoStock.TipoMovimiento.SALIDA)
-    entradas = MovimientoStock.objects.filter(filtro, tipo=MovimientoStock.TipoMovimiento.ENTRADA)
+    # Las compras canceladas no cuentan como venta, y la entrada que devuelve
+    # su stock tampoco cuenta como compra.
+    motivos_cancelados = [
+        f'{reglas_compras.PREFIJO_VENTA}{orden_id}'
+        for orden_id in Orden.objects.filter(
+            empresa=empresa, estado=Orden.Estado.CANCELADA,
+        ).values_list('id', flat=True)
+    ]
+    salidas = (
+        MovimientoStock.objects
+        .filter(filtro, tipo=MovimientoStock.TipoMovimiento.SALIDA)
+        .exclude(motivo__in=motivos_cancelados)
+    )
+    entradas = (
+        MovimientoStock.objects
+        .filter(filtro, tipo=MovimientoStock.TipoMovimiento.ENTRADA)
+        .exclude(motivo__startswith=reglas_compras.PREFIJO_REPOSICION)
+    )
 
     unidades_vendidas = salidas.aggregate(t=Sum('cantidad'))['t'] or 0
     unidades_compradas = entradas.aggregate(t=Sum('cantidad'))['t'] or 0

@@ -41,6 +41,13 @@ export const ESTADO_PRODUCTO = {
   sin: { texto: 'Sin stock', tono: 'rojo' },
 }
 
+export const ESTADO_COMPRA = {
+  PENDIENTE: { texto: 'Pendiente', tono: 'ambar' },
+  PAGADA: { texto: 'Pagada', tono: 'neutro' },
+  ENVIADA: { texto: 'Enviada', tono: 'verde' },
+  CANCELADA: { texto: 'Cancelada', tono: 'rojo' },
+}
+
 export function rolLegible(usuario) {
   if (usuario?.es_invitado) return 'Invitado'
   if (usuario?.rol === 'ADMIN') return 'Administrador'

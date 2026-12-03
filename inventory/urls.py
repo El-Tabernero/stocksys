@@ -11,6 +11,11 @@ urlpatterns = [
     path('dashboard/', views.dashboard, name='dashboard'),
     path('reportes/', views.reporte, name='reporte'),
     path('movimientos/', views.movimientos_lista, name='movimientos_lista'),
+    path('compras/', views.compras_lista, name='compras_lista'),
+    path('compras/<uuid:pk>/', views.compra_detalle, name='compra_detalle'),
+    path('compras/<uuid:pk>/estado/', views.compra_estado, name='compra_estado'),
+    path('compras/<uuid:pk>/cancelar/', views.compra_cancelar, name='compra_cancelar'),
+    path('compras/<uuid:pk>/reponer/', views.compra_reponer, name='compra_reponer'),
     path('acceso/invitado/', views.clave_invitado, name='clave_invitado'),
     path('dashboard/generar-clave-invitado/', views.generar_clave_invitado, name='generar_clave_invitado'),
     path('nosotros/', views.nosotros, name='nosotros'),
@@ -50,4 +55,11 @@ urlpatterns = [
     path('api/mobile/movimientos/', api_mobile.MovimientosView.as_view(), name='mobile_movimientos'),
     path('api/mobile/categorias/', api_mobile.CategoriasView.as_view(), name='mobile_categorias'),
     path('api/mobile/atributos/', api_mobile.AtributosView.as_view(), name='mobile_atributos'),
+
+    # Compras de la tienda: lectura para todos, estado y stock solo ADMIN.
+    path('api/mobile/compras/', api_mobile.ComprasView.as_view(), name='mobile_compras'),
+    path('api/mobile/compras/<uuid:pk>/', api_mobile.CompraDetalleView.as_view(), name='mobile_compra_detalle'),
+    path('api/mobile/compras/<uuid:pk>/estado/', api_mobile.CompraEstadoView.as_view(), name='mobile_compra_estado'),
+    path('api/mobile/compras/<uuid:pk>/cancelar/', api_mobile.CompraCancelarView.as_view(), name='mobile_compra_cancelar'),
+    path('api/mobile/compras/<uuid:pk>/reponer/', api_mobile.CompraReponerView.as_view(), name='mobile_compra_reponer'),
 ]

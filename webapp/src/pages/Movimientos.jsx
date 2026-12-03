@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import Encabezado from '../components/Encabezado.jsx'
 import { EsqueletoLista, EstadoError, Vacio } from '../components/Estados.jsx'
 import { IconoBuscar } from '../components/Iconos.jsx'
+import TabsHistorial from '../components/TabsHistorial.jsx'
 import { useApi } from '../hooks/useApi.js'
 import {
   cantidadConSigno,
@@ -96,6 +97,8 @@ export default function Movimientos() {
             : 'Historial de stock'
         }
       />
+
+      <TabsHistorial />
 
       <section className="tarjeta filtros" aria-label="Filtros de movimientos">
         <div className="chips" role="group" aria-label="Tipo de movimiento">

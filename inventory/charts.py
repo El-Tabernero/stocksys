@@ -11,7 +11,8 @@ from django.db.models import F, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth, TruncWeek
 from django.utils import timezone
 
-from .models import Categoria, MovimientoStock, Producto
+from .models import Categoria, MovimientoStock, Orden, Producto
+from .ordenes import PREFIJO_REPOSICION, PREFIJO_VENTA
 
 MESES = ('Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic')
 
@@ -88,8 +89,17 @@ def serie_movimientos(empresa, dias=30, granularidad='dia', desde=None, hasta=No
         'mes': TruncMonth('fecha'),
     }[granularidad]
 
+    motivos_cancelados = [
+        f'{PREFIJO_VENTA}{orden_id}'
+        for orden_id in Orden.objects.filter(
+            empresa=empresa, estado=Orden.Estado.CANCELADA,
+        ).values_list('id', flat=True)
+    ]
+
     filas = (
         MovimientoStock.objects.filter(empresa=empresa, fecha__date__gte=desde)
+        .exclude(motivo__in=motivos_cancelados)
+        .exclude(motivo__startswith=PREFIJO_REPOSICION)
         .annotate(bucket=trunc)
         .values('bucket')
         .annotate(

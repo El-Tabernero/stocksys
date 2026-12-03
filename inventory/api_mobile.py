@@ -29,15 +29,18 @@ from rest_framework.views import APIView
 from .charts import barras_categoria, donut_estados, serie_movimientos
 from .models import (
     Atributo, Categoria, GuestKey, MovimientoStock, OpcionAtributo,
-    PerfilUsuario, Producto,
+    Orden, PerfilUsuario, Producto,
 )
-from .permissions import usuario_es_invitado
+from .permissions import EsAdmin, usuario_es_invitado
 from .serializers_mobile import (
     ActividadRecienteSerializer, AtributoMobileSerializer,
     CategoriaMobileSerializer, MovimientoMobileSerializer,
+    OrdenDetalleMobileSerializer, OrdenMobileSerializer,
     ProductoMobileDetalleSerializer, ProductoMobileSerializer,
 )
 from .views import _obtener_usuario_invitado
+from . import ordenes as reglas_compras
+from .ordenes import compra_de_la_empresa, compras_queryset
 
 
 def _datos_usuario(user):
@@ -200,6 +203,12 @@ class MobileReadView(APIView):
         if perfil is None:
             raise PermissionDenied('El usuario no tiene un perfil de empresa asignado.')
         return perfil.empresa
+
+
+class MobileAdminView(MobileReadView):
+    """Base de escritura: además del token, exige un administrador real."""
+
+    permission_classes = [IsAuthenticated, EsAdmin]
 
 
 class MobilePagination(PageNumberPagination):
@@ -449,3 +458,105 @@ class AtributosView(MobileReadView):
             .order_by('nombre')
         )
         return Response(AtributoMobileSerializer(atributos, many=True).data)
+
+
+# --- Compras (órdenes de la tienda) ----------------------------------------
+# Lectura para cualquier usuario autenticado; estado y stock solo ADMIN.
+
+class ComprasView(MobileReadView):
+    """GET /api/mobile/compras/ — compras de la empresa, paginadas."""
+
+    def get(self, request):
+        empresa = self.get_empresa(request)
+        estado = request.query_params.get('estado', '').strip().upper()
+        if estado and estado not in Orden.Estado.values:
+            raise ValidationError({
+                'estado': [
+                    f'Valores válidos: {", ".join(Orden.Estado.values)}.',
+                ],
+            })
+
+        compras = compras_queryset(
+            empresa,
+            query=request.query_params.get('q', '').strip(),
+            estado=estado,
+            desde=_fecha_param(request, 'desde'),
+            hasta=_fecha_param(request, 'hasta'),
+        )
+        paginador = MobilePagination()
+        pagina = paginador.paginate_queryset(compras, request, view=self)
+        serializer = OrdenMobileSerializer(pagina, many=True)
+        return paginador.get_paginated_response(serializer.data)
+
+
+class CompraDetalleView(MobileReadView):
+    """GET /api/mobile/compras/<uuid>/ — ficha completa de la compra."""
+
+    def get(self, request, pk):
+        compra = compra_de_la_empresa(self.get_empresa(request), pk)
+        return Response(
+            OrdenDetalleMobileSerializer(
+                compra, context={'request': request},
+            ).data
+        )
+
+
+class CompraEstadoView(MobileAdminView):
+    """POST /api/mobile/compras/<uuid>/estado/ — pagada o enviada."""
+
+    def post(self, request, pk):
+        compra = compra_de_la_empresa(self.get_empresa(request), pk)
+        try:
+            compra = reglas_compras.cambiar_estado(
+                compra, request.data.get('estado', ''), request.user,
+            )
+        except reglas_compras.OrdenError as error:
+            return Response(
+                {'detail': str(error)}, status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            OrdenDetalleMobileSerializer(
+                compra, context={'request': request},
+            ).data
+        )
+
+
+class CompraCancelarView(MobileAdminView):
+    """POST .../cancelar/ — cancela y repone el stock ahora o más tarde."""
+
+    def post(self, request, pk):
+        compra = compra_de_la_empresa(self.get_empresa(request), pk)
+        reponer = request.data.get('reponer', True)
+        if isinstance(reponer, str):
+            reponer = reponer.strip().lower() not in ('0', 'false', 'no', '')
+        try:
+            compra = reglas_compras.cancelar(
+                compra, request.user, reponer_ahora=bool(reponer),
+            )
+        except reglas_compras.OrdenError as error:
+            return Response(
+                {'detail': str(error)}, status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            OrdenDetalleMobileSerializer(
+                compra, context={'request': request},
+            ).data
+        )
+
+
+class CompraReponerView(MobileAdminView):
+    """POST .../reponer/ — devuelve el stock de una compra cancelada."""
+
+    def post(self, request, pk):
+        compra = compra_de_la_empresa(self.get_empresa(request), pk)
+        try:
+            compra = reglas_compras.reponer_stock(compra, request.user)
+        except reglas_compras.OrdenError as error:
+            return Response(
+                {'detail': str(error)}, status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            OrdenDetalleMobileSerializer(
+                compra, context={'request': request},
+            ).data
+        )

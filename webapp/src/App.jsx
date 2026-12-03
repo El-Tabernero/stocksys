@@ -2,6 +2,8 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { useAuth } from './auth/AuthContext.jsx'
 import AppShell from './components/AppShell.jsx'
+import CompraDetalle from './pages/CompraDetalle.jsx'
+import Compras from './pages/Compras.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Login from './pages/Login.jsx'
 import Movimientos from './pages/Movimientos.jsx'
@@ -42,6 +44,8 @@ export default function App() {
         <Route path="/productos" element={<Productos />} />
         <Route path="/productos/:id" element={<ProductoDetalle />} />
         <Route path="/movimientos" element={<Movimientos />} />
+        <Route path="/compras" element={<Compras />} />
+        <Route path="/compras/:id" element={<CompraDetalle />} />
         <Route path="/organizacion" element={<Organizacion />} />
         <Route path="/perfil" element={<Perfil />} />
       </Route>

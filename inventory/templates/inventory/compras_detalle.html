@@ -1,0 +1,237 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}StockSys - Compra #{{ compra.codigo }}{% endblock %}
+{% block section_title %}Compra #{{ compra.codigo }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <a href="{% url 'compras_lista' %}" class="text-sm font-medium text-brand-600 hover:text-brand-700">&larr; Volver a Compras</a>
+
+  <div class="mt-4 mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="font-mono text-2xl font-bold">#{{ compra.codigo }}</h1>
+        {% if compra.estado == 'PENDIENTE' %}
+        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Pendiente de pago</span>
+        {% elif compra.estado == 'PAGADA' %}
+        <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">Pagada</span>
+        {% elif compra.estado == 'ENVIADA' %}
+        <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">Enviada</span>
+        {% else %}
+        <span class="rounded-full bg-gray-200 px-3 py-1 text-xs font-semibold text-gray-700">Cancelada</span>
+        {% endif %}
+      </div>
+      <p class="mt-1 text-sm text-gray-500">Creada el {{ compra.created_at|date:"d/m/Y H:i" }} · {{ compra.items.count }} ítem{{ compra.items.count|pluralize:"s" }}</p>
+    </div>
+    <p class="text-2xl font-bold text-gray-900">${{ compra.total|currency_ar }}</p>
+  </div>
+
+  {% if compra.cancelada and not compra.stock_repuesto %}
+  <div class="mb-5 flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-sm font-semibold text-red-800">Compra cancelada con stock pendiente de reposición</p>
+      <p class="mt-0.5 text-sm text-red-700">El stock se descuenta al crear la compra. Reponelo cuando el pedido vuelva al local.</p>
+    </div>
+    {% if es_admin %}
+    <form method="post" action="{% url 'compra_reponer' compra.pk %}"
+          onsubmit="return confirm('¿Devolver al stock los ítems de esta compra?');">
+      {% csrf_token %}
+      <button type="submit" class="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700">Reponer stock ahora</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+
+    <div class="space-y-6 lg:col-span-2">
+      <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div class="border-b border-gray-200 px-5 py-4">
+          <h2 class="text-sm font-semibold text-gray-900">Ítems de la compra</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                <th class="px-5 py-3">Producto</th>
+                <th class="px-5 py-3">Cantidad</th>
+                <th class="px-5 py-3">Precio unitario</th>
+                <th class="px-5 py-3">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {% for item in items %}
+              <tr>
+                <td class="px-5 py-3">
+                  <a href="{% url 'producto_detalle' item.producto_id %}" class="font-medium text-gray-900 hover:text-brand-700 hover:underline">{{ item.producto.nombre }}</a>
+                </td>
+                <td class="px-5 py-3 text-gray-600">{{ item.cantidad }}</td>
+                <td class="px-5 py-3 text-gray-600">${{ item.precio_unitario|currency_ar }}</td>
+                <td class="px-5 py-3 font-semibold text-gray-900">${{ item.subtotal|currency_ar }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="4" class="px-5 py-10 text-center text-gray-400">La compra no tiene ítems.</td></tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="border-t border-gray-200 bg-gray-50">
+                <td colspan="3" class="px-5 py-3 text-right text-sm font-medium text-gray-500">Total</td>
+                <td class="px-5 py-3 text-base font-bold text-gray-900">${{ compra.total|currency_ar }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div class="border-b border-gray-200 px-5 py-4">
+          <h2 class="text-sm font-semibold text-gray-900">Movimientos de stock de esta compra</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                <th class="px-5 py-3">Producto</th>
+                <th class="px-5 py-3">Tipo</th>
+                <th class="px-5 py-3">Cantidad</th>
+                <th class="px-5 py-3">Usuario</th>
+                <th class="px-5 py-3">Fecha</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              {% for m in movimientos %}
+              <tr>
+                <td class="px-5 py-3 font-medium text-gray-900">{{ m.producto.nombre }}</td>
+                <td class="px-5 py-3">
+                  {% if m.tipo == 'IN' %}
+                  <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Entrada</span>
+                  {% elif m.tipo == 'OUT' %}
+                  <span class="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">Salida</span>
+                  {% else %}
+                  <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">Ajuste</span>
+                  {% endif %}
+                </td>
+                <td class="px-5 py-3 font-semibold {% if m.tipo == 'IN' %}text-green-700{% elif m.tipo == 'OUT' %}text-red-700{% else %}text-amber-700{% endif %}">
+                  {% if m.tipo == 'IN' %}+{% elif m.tipo == 'OUT' %}−{% endif %}{{ m.cantidad }}
+                </td>
+                <td class="px-5 py-3 text-gray-500">{{ m.usuario.username|default:"Tienda" }}</td>
+                <td class="px-5 py-3 text-gray-500">{{ m.fecha|date:"d/m/Y H:i" }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="5" class="px-5 py-10 text-center text-gray-400">Sin movimientos asociados.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="space-y-6">
+      <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-gray-900">Cliente</h2>
+        <dl class="mt-3 space-y-2 text-sm">
+          <div>
+            <dt class="text-xs text-gray-400">Nombre</dt>
+            <dd class="font-medium text-gray-900">{{ compra.cliente.nombre }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-gray-400">Email</dt>
+            <dd class="text-gray-700">{{ compra.cliente.email }}</dd>
+          </div>
+          {% if compra.cliente.telefono %}
+          <div>
+            <dt class="text-xs text-gray-400">Teléfono</dt>
+            <dd class="text-gray-700">{{ compra.cliente.telefono }}</dd>
+          </div>
+          {% endif %}
+          <div>
+            <dt class="text-xs text-gray-400">Envío</dt>
+            <dd class="text-gray-700">{{ compra.direccion_envio|default:"Retira en el local" }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-gray-900">Estado y auditoría</h2>
+        <dl class="mt-3 space-y-2 text-sm text-gray-600">
+          <div>
+            <dt class="text-xs text-gray-400">Creada</dt>
+            <dd>{{ compra.created_at|date:"d/m/Y H:i" }}</dd>
+          </div>
+          {% if compra.estado_actualizado_en %}
+          <div>
+            <dt class="text-xs text-gray-400">Último cambio de estado</dt>
+            <dd>{{ compra.estado_actualizado_en|date:"d/m/Y H:i" }} · {{ compra.estado_actualizado_por.username|default:"usuario eliminado" }}</dd>
+          </div>
+          {% endif %}
+          {% if compra.stock_repuesto %}
+          <div>
+            <dt class="text-xs text-gray-400">Stock repuesto</dt>
+            <dd>{{ compra.stock_repuesto_en|date:"d/m/Y H:i" }} · {{ compra.stock_repuesto_por.username|default:"usuario eliminado" }}</dd>
+          </div>
+          {% elif compra.cancelada %}
+          <div>
+            <dt class="text-xs text-gray-400">Stock</dt>
+            <dd class="font-medium text-red-700">Pendiente de reposición</dd>
+          </div>
+          {% endif %}
+        </dl>
+      </section>
+
+      {% if es_admin %}
+      {% if acciones.puede_pagar or acciones.puede_enviar or acciones.puede_cancelar %}
+      <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-gray-900">Acciones</h2>
+
+        <div class="mt-3 space-y-2">
+          {% if acciones.puede_pagar %}
+          <form method="post" action="{% url 'compra_estado' compra.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="estado" value="PAGADA">
+            <button type="submit" class="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Marcar como pagada</button>
+          </form>
+          {% endif %}
+          {% if acciones.puede_enviar %}
+          <form method="post" action="{% url 'compra_estado' compra.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="estado" value="ENVIADA">
+            <button type="submit" class="w-full rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700">Marcar como enviada</button>
+          </form>
+          {% endif %}
+        </div>
+
+        {% if acciones.puede_cancelar %}
+        <div class="mt-5 border-t border-gray-200 pt-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-gray-400">Cancelar compra</h3>
+          <p class="mt-1 text-xs text-gray-500">El stock se descuenta al crear la compra. Elegí cuándo devolverlo.</p>
+
+          <form method="post" action="{% url 'compra_cancelar' compra.pk %}" class="mt-3"
+                onsubmit="return confirm('¿Cancelar la compra y devolver el stock ahora? Usalo si el pedido no salió del local.');">
+            {% csrf_token %}
+            <input type="hidden" name="reponer" value="1">
+            <button type="submit" class="w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-100">Cancelar y reponer stock ahora</button>
+            <p class="mt-1 text-[11px] text-gray-400">La compra no fue entregada ni salió del local.</p>
+          </form>
+
+          <form method="post" action="{% url 'compra_cancelar' compra.pk %}" class="mt-3"
+                onsubmit="return confirm('¿Cancelar la compra sin devolver el stock? Usalo si el pedido ya salió y esperás la devolución.');">
+            {% csrf_token %}
+            <input type="hidden" name="reponer" value="0">
+            <button type="submit" class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Cancelar y reponer más tarde</button>
+            <p class="mt-1 text-[11px] text-gray-400">La compra ya salió y esperás que vuelva el producto.</p>
+          </form>
+        </div>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% else %}
+      <p class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-500">
+        Solo el administrador puede cambiar el estado o reponer el stock de una compra.
+      </p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

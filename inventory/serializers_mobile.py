@@ -7,7 +7,11 @@ que ya usa el panel (`inventory/views.py:producto_lista`) y `charts.py`.
 
 from rest_framework import serializers
 
-from .models import Atributo, Categoria, MovimientoStock, OpcionAtributo, Producto
+from .models import (
+    Atributo, Categoria, MovimientoStock, OpcionAtributo, Orden, OrdenItem,
+    Producto,
+)
+from .ordenes import acciones_disponibles
 
 
 def _src_absoluto(request, src):
@@ -147,3 +151,83 @@ class AtributoMobileSerializer(serializers.ModelSerializer):
 
     def get_cantidad_opciones(self, obj):
         return len(obj.opciones.all())
+
+
+# --- Compras (órdenes de la tienda) ---------------------------------------
+
+def _nombre_usuario(usuario):
+    if usuario is None:
+        return None
+    return (usuario.get_full_name() or '').strip() or usuario.username
+
+
+class OrdenItemMobileSerializer(serializers.ModelSerializer):
+    producto = serializers.IntegerField(source='producto_id', read_only=True)
+    producto_nombre = serializers.CharField(source='producto.nombre', read_only=True)
+
+    class Meta:
+        model = OrdenItem
+        fields = [
+            'producto', 'producto_nombre', 'cantidad',
+            'precio_unitario', 'subtotal',
+        ]
+
+
+class OrdenMobileSerializer(serializers.ModelSerializer):
+    codigo = serializers.CharField(read_only=True)
+    estado_display = serializers.CharField(
+        source='get_estado_display', read_only=True,
+    )
+    cliente = serializers.SerializerMethodField()
+    items_count = serializers.SerializerMethodField()
+    unidades = serializers.SerializerMethodField()
+    stock_pendiente = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Orden
+        fields = [
+            'id', 'codigo', 'estado', 'estado_display', 'total',
+            'cliente', 'items_count', 'unidades', 'stock_pendiente',
+            'created_at',
+        ]
+
+    def get_cliente(self, obj):
+        return {'nombre': obj.cliente.nombre, 'email': obj.cliente.email}
+
+    def get_items_count(self, obj):
+        if hasattr(obj, 'items_count'):
+            return obj.items_count
+        return obj.items.count()
+
+    def get_unidades(self, obj):
+        if hasattr(obj, 'unidades'):
+            return obj.unidades or 0
+        return sum(item.cantidad for item in obj.items.all())
+
+
+class OrdenDetalleMobileSerializer(OrdenMobileSerializer):
+    items = OrdenItemMobileSerializer(many=True, read_only=True)
+    acciones = serializers.SerializerMethodField()
+    estado_actualizado_por = serializers.SerializerMethodField()
+    stock_repuesto_por = serializers.SerializerMethodField()
+
+    class Meta(OrdenMobileSerializer.Meta):
+        fields = OrdenMobileSerializer.Meta.fields + [
+            'direccion_envio', 'items', 'acciones',
+            'estado_actualizado_en', 'estado_actualizado_por',
+            'stock_repuesto_en', 'stock_repuesto_por',
+        ]
+
+    def get_cliente(self, obj):
+        datos = super().get_cliente(obj)
+        datos['telefono'] = obj.cliente.telefono
+        return datos
+
+    def get_acciones(self, obj):
+        return acciones_disponibles(obj)
+
+    def get_estado_actualizado_por(self, obj):
+        return _nombre_usuario(obj.estado_actualizado_por)
+
+    def get_stock_repuesto_por(self, obj):
+        return _nombre_usuario(obj.stock_repuesto_por)

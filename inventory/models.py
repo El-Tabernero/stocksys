@@ -249,11 +249,43 @@ class Orden(models.Model):
     direccion_envio = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Auditoría del último cambio de estado.
+    estado_actualizado_en = models.DateTimeField(blank=True, null=True)
+    estado_actualizado_por = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='ordenes_estado_actualizado',
+    )
+
+    # Reposición del stock de una compra cancelada. Nulo = stock pendiente.
+    stock_repuesto_en = models.DateTimeField(blank=True, null=True)
+    stock_repuesto_por = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='ordenes_stock_repuesto',
+    )
+
     class Meta:
         ordering = ['-created_at']
 
     def __str__(self):
         return f"Orden {str(self.id)[:8]} ({self.get_estado_display()})"
+
+    @property
+    def codigo(self):
+        """Código corto que se muestra al cliente y en el panel."""
+        return str(self.id)[:8].upper()
+
+    @property
+    def cancelada(self):
+        return self.estado == self.Estado.CANCELADA
+
+    @property
+    def stock_repuesto(self):
+        return self.stock_repuesto_en is not None
+
+    @property
+    def stock_pendiente(self):
+        """Compra cancelada a la que todavía hay que devolverle el stock."""
+        return self.cancelada and not self.stock_repuesto
 
 
 class OrdenItem(models.Model):
