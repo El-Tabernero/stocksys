@@ -11,10 +11,15 @@ def es_invitado(request):
 
 
 def es_admin(request):
-    perfil = getattr(request.user, 'perfil', None)
+    # La API móvil usa UNAUTHENTICATED_USER=None: sin token, request.user es
+    # None. El Browsable API Renderer ejecuta este context processor también
+    # en respuestas HTML, así que hay que tolerar que no haya usuario.
+    user = getattr(request, 'user', None)
+    if not user or not user.is_authenticated:
+        return False
+    perfil = getattr(user, 'perfil', None)
     return (
-        request.user.is_authenticated
-        and not es_invitado(request)
+        not es_invitado(request)
         and perfil is not None
         and perfil.rol == PerfilUsuario.Rol.ADMIN
     )

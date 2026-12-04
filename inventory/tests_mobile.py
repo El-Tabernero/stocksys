@@ -136,6 +136,15 @@ class MobileMeTests(MobileBaseTestCase):
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
+    def test_me_sin_token_pedido_como_navegador_no_da_500(self):
+        # El Browsable API Renderer ejecuta los context processors del panel;
+        # con UNAUTHENTICATED_USER=None, es_admin debe tolerar request.user None.
+        response = self.client.get(
+            reverse('mobile_me'), HTTP_ACCEPT='text/html',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
     def test_me_con_token_invalido_401(self):
         response = self.me(token='token-que-no-existe')
 
