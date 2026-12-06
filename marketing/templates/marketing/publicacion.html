@@ -1,0 +1,155 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}Publicación - {{ producto.nombre }}{% endblock %}
+{% block section_title %}Publicación{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <a href="{% url 'producto_detalle' producto.pk %}" class="text-sm font-medium text-brand-600 hover:text-brand-700">&larr; Volver al producto</a>
+
+  <div class="mt-4 mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Publicación para redes</h1>
+      <p class="mt-1 text-sm text-gray-500">
+        {{ producto.nombre }} · ${{ producto.precio_venta|currency_ar }}
+        {% if producto.categoria %} · {{ producto.categoria.nombre }}{% endif %}
+      </p>
+    </div>
+    <p class="text-xs text-gray-400">Generada con la foto y los datos del producto. No modifica el stock.</p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    {% for clave, config in formatos.items %}
+    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-gray-900">{{ config.nombre }}</h2>
+          <p class="text-xs text-gray-400">{{ config.ratio }} · {{ config.ancho }}×{{ config.alto }} px</p>
+        </div>
+        <span class="rounded-full bg-gray-100 px-3 py-1 text-[11px] font-medium text-gray-500">{{ config.ayuda }}</span>
+      </div>
+
+      <div class="mt-4 flex justify-center">
+        <img
+          src="{% url 'marketing:publicacion_imagen' producto.pk %}?formato={{ clave }}"
+          alt="Publicación {{ config.nombre }} de {{ producto.nombre }}"
+          class="w-full max-w-[320px] rounded-xl border border-gray-200 bg-gray-50"
+          data-vista-previa="{{ clave }}">
+      </div>
+
+      <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          data-compartir
+          data-imagen="{% url 'marketing:publicacion_imagen' producto.pk %}?formato={{ clave }}"
+          data-nombre="publicacion-{{ producto.pk }}-{{ clave }}.jpg"
+          data-titulo="{{ producto.nombre }}"
+          class="flex-1 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">
+          Compartir
+        </button>
+        <a
+          href="{% url 'marketing:publicacion_imagen' producto.pk %}?formato={{ clave }}"
+          download="publicacion-{{ producto.pk }}-{{ clave }}.jpg"
+          class="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-center text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
+          Descargar
+        </a>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+
+  <p id="estado-compartir" role="status" class="mt-4 min-h-[1.25rem] text-sm text-gray-500"></p>
+
+  <section class="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h2 class="text-sm font-semibold text-gray-900">Texto para la publicación</h2>
+        <p class="mt-0.5 text-xs text-gray-400">Para el feed o para acompañar la imagen por WhatsApp. En Stories el texto va dentro de la imagen.</p>
+      </div>
+      <button type="button" id="copiar-texto"
+              class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50">
+        Copiar texto
+      </button>
+    </div>
+    <pre class="mt-4 whitespace-pre-wrap rounded-lg bg-gray-50 p-4 text-sm text-gray-700">{{ caption }}</pre>
+    <textarea id="caption-texto" class="hidden" readonly>{{ caption }}</textarea>
+  </section>
+
+  <p class="mt-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-xs text-gray-500">
+    <strong class="font-semibold text-gray-700">Compartir</strong> abre el menú del celular: elegí Instagram para la story o WhatsApp para enviarla.
+    Si el navegador no permite compartir archivos, la imagen se descarga.
+    Para publicar en Stories desde Instagram, elegí la opción de Story dentro de la app.
+  </p>
+</div>
+
+<script>
+(function () {
+  const caption = document.getElementById('caption-texto')?.value || '';
+  const estado = document.getElementById('estado-compartir');
+  const cache = new Map();
+  const botones = Array.from(document.querySelectorAll('[data-compartir]'));
+
+  function avisar(texto) {
+    if (estado) estado.textContent = texto;
+  }
+
+  function descargar(url) {
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = '';
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+  }
+
+  async function precargar(url, nombre) {
+    if (cache.has(url)) return cache.get(url);
+    const respuesta = await fetch(url, { credentials: 'same-origin' });
+    if (!respuesta.ok) throw new Error('No se pudo cargar la imagen');
+    const blob = await respuesta.blob();
+    const archivo = new File([blob], nombre, { type: blob.type || 'image/jpeg' });
+    cache.set(url, archivo);
+    return archivo;
+  }
+
+  botones.forEach((boton) => {
+    const url = boton.dataset.imagen;
+    const nombre = boton.dataset.nombre || 'publicacion.jpg';
+    precargar(url, nombre).catch(() => {});
+    boton.addEventListener('click', () => {
+      const archivo = cache.get(url);
+      if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        navigator.share({
+          files: [archivo],
+          title: boton.dataset.titulo || '',
+          text: caption,
+        }).then(() => {
+          avisar('Listo. Elegí Instagram o WhatsApp en el menú.');
+        }).catch((error) => {
+          if (error.name === 'AbortError') return;
+          descargar(url);
+          avisar('No se pudo abrir el menú; descargamos la imagen.');
+        });
+      } else {
+        descargar(url);
+        avisar('Este navegador no permite compartir archivos; descargamos la imagen.');
+      }
+    });
+  });
+
+  const copiar = document.getElementById('copiar-texto');
+  if (copiar) {
+    copiar.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(caption);
+        avisar('Texto copiado.');
+      } catch (error) {
+        avisar('No se pudo copiar el texto.');
+      }
+    });
+  }
+})();
+</script>
+{% endblock %}

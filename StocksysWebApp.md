@@ -424,6 +424,45 @@ cancelación en los dos modos.
 
 ---
 
+### Etapa 3.7 — Publicaciones para redes (~1 día)
+
+**Objetivo**: que el administrador genere desde la ficha del producto una pieza
+lista para Instagram o WhatsApp, sin Canva y sin salir del panel.
+
+**Entregables**
+- App `marketing` independiente, con **Pillow** (ya estaba en `requirements.txt`).
+- `GET /marketing/productos/<pk>/`: vista previa con **Story 9:16** y **Feed 1:1**.
+- `GET /marketing/productos/<pk>/imagen/?formato=story|feed`: JPEG generado al
+  vuelo, sin guardarse en disco.
+- Plantilla con nombre, precio en formato ARS, categoría y empresa; usa la
+  primera foto del producto (archivo local o URL) con recorte centrado, y un
+  placeholder si no hay foto.
+- Botones **Compartir** (Web Share API con archivo; descarga como fallback),
+  **Descargar** y **Copiar texto**.
+- Acción "Crear publicación" en el detalle del producto, solo para ADMIN.
+- 15 tests: permisos, aislamiento por empresa, tamaños de salida, producto sin
+  foto, imagen corrupta, nombre largo y que generar no modifique el producto.
+
+**Criterios de aceptación**
+- El empleado no ve la acción y, si entra por URL, vuelve al dashboard.
+- Un producto de otra empresa responde 404.
+- Generar no modifica stock, precios ni imágenes.
+- Story 1080×1920 y feed 1080×1080, JPEG válido.
+- Compartir abre el menú del sistema en el celular; si el navegador no soporta
+  archivos, descarga la imagen.
+
+**Fuera de alcance (fases siguientes)**
+- Publicación automática con la API de Meta: requiere cuenta Business, app de
+  Meta, tokens por empresa, imagen pública y revisión. No es un botón.
+- Logo, teléfono e Instagram de la empresa (hoy `Empresa` no los tiene).
+- Etiqueta de oferta (no existe precio anterior) y edición del texto.
+- Botón de compartir para clientes en la tiendita (otro proyecto).
+
+**Verificación**: `manage.py test inventory marketing` (213 tests) + E2E de panel
+con generación, descarga y permisos.
+
+---
+
 ### Etapa 4 — Escritura / administración (~2-3 días) → **producto completo**
 
 **Objetivo**: el gerente opera desde el celular.
@@ -550,6 +589,7 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 - [x] Etapa 3 — SPA + PWA instalable (demo vendible) → verificada en Chrome (build, SW, offline, instalable); falta prueba en celular real
 - [x] Etapa 3.5 — Compras de la tienda en panel y mobile, con cancelación y reposición de stock
 - [x] Etapa 3.6 — Clientes de la tienda: listado y ficha con historial, solo lectura
+- [x] Etapa 3.7 — Publicaciones para redes: story y feed desde el producto, con compartir nativo
 - [ ] Etapa 4 — escritura, reportes, botones de stock
 - [ ] Etapa 5 — extras cotizados aparte
 - [ ] Deploy backend + CORS + Vercel
@@ -575,3 +615,5 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 03/12/2026 | Reportes y series excluyen ventas canceladas y sus reposiciones |
 | 03/12/2026 | `Empresa` es el inquilino del SaaS; `Cliente` es el comprador de su tienda |
 | 03/12/2026 | Etapa 3.6: sección Clientes con listado y ficha; sin cuentas ni login de compradores |
+| 06/12/2026 | Etapa 3.7: app `marketing`, generación con Pillow de story 9:16 y feed 1:1 |
+| 06/12/2026 | Compartir con Web Share API (menú del celular); publicar en Instagram por API queda para después |
