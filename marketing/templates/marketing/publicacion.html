@@ -62,6 +62,13 @@
 
   <p id="estado-compartir" role="status" class="mt-4 min-h-[1.25rem] text-sm text-gray-500"></p>
 
+  <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+    <strong class="font-semibold">¿No aparece la foto?</strong>
+    Subí el archivo desde la galería del producto.
+    PythonAnywhere free no puede descargar links externos para armar la publicación.
+    <a href="{% url 'producto_detalle' producto.pk %}" class="font-semibold underline underline-offset-2">Ir al producto</a>.
+  </div>
+
   <section class="mt-6 rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>

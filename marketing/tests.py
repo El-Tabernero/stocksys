@@ -21,7 +21,9 @@ from inventory.models import (
     Empresa, PerfilUsuario, Producto, ProductoImagen,
 )
 
-from .services.image_generator import caption_producto, generar_publicacion
+from .services.image_generator import (
+    _imagen_producto, caption_producto, generar_publicacion,
+)
 
 
 def _png_bytes(color=(180, 60, 40), tamano=(600, 400)):
@@ -218,6 +220,24 @@ class MarketingImagenTests(MarketingBase):
         respuesta = self.client.get(self.url_imagen(producto=self.producto_sin_foto))
 
         self.assertEqual(respuesta.status_code, 200)
+
+    def test_prefiere_foto_local_aunque_el_link_este_primero(self):
+        ProductoImagen.objects.create(
+            producto=self.producto_sin_foto,
+            url='https://ejemplo.invalid/no-existe.jpg',
+        )
+        ProductoImagen.objects.create(
+            producto=self.producto_sin_foto,
+            imagen=SimpleUploadedFile(
+                'local.png', _png_bytes(tamano=(320, 240)),
+                content_type='image/png',
+            ),
+        )
+
+        imagen = _imagen_producto(self.producto_sin_foto)
+
+        self.assertIsNotNone(imagen)
+        self.assertEqual(imagen.size, (320, 240))
 
     def test_nombre_largo_y_precio_alto(self):
         self.producto.nombre = (

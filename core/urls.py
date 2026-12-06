@@ -17,7 +17,8 @@ Including another URLconf
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 
 from marketing.api import PublicacionImagenMobileView
 
@@ -33,3 +34,15 @@ urlpatterns = [
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+if not settings.DEBUG:
+    # Respaldo para producción (PythonAnywhere free): sirve las imágenes subidas
+    # aunque no esté configurado el mapeo /media/ en la pestaña Web. Para mucho
+    # tráfico conviene el mapeo estático de PA; esto cubre el caso normal.
+    urlpatterns += [
+        re_path(
+            r'^media/(?P<path>.*)$',
+            serve,
+            {'document_root': settings.MEDIA_ROOT},
+        ),
+    ]

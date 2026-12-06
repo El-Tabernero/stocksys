@@ -437,6 +437,11 @@ lista para Instagram o WhatsApp, sin Canva y sin salir del panel.
 - Plantilla con nombre, precio en formato ARS, categoría y empresa; usa la
   primera foto del producto (archivo local o URL) con recorte centrado, y un
   placeholder si no hay foto.
+- El generador prioriza **archivos subidos** sobre links externos y prueba
+  todas las imágenes de la galería. En PythonAnywhere free el proxy bloquea los
+  links externos, así que para marketing conviene subir la foto.
+- `/media/` se sirve en producción con una ruta de Django, además del mapeo
+  estático opcional de PA; así las fotos subidas se ven en panel, PWA y tiendita.
 - Botones **Compartir** (Web Share API con archivo; descarga como fallback),
   **Descargar** y **Copiar texto**.
 - Acción **"Compartir en redes"** en el detalle del producto, solo para ADMIN.
@@ -462,7 +467,7 @@ lista para Instagram o WhatsApp, sin Canva y sin salir del panel.
 - Etiqueta de oferta (no existe precio anterior) y edición del texto.
 - Botón de compartir para clientes en la tiendita (otro proyecto).
 
-**Verificación**: `manage.py test inventory marketing` (219 tests) + E2E de panel
+**Verificación**: `manage.py test inventory marketing` (220 tests) + E2E de panel
 y PWA con generación, compartir y permisos.
 
 ---

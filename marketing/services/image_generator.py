@@ -52,8 +52,8 @@ ACENTO = (194, 65, 12)
 PLACEHOLDER = (231, 225, 214)
 PLACEHOLDER_TEXTO = (190, 182, 170)
 
-MAX_BYTES = 12 * 1024 * 1024
-TIMEOUT = 6
+MAX_BYTES = 15 * 1024 * 1024
+TIMEOUT = 12
 # Evita bombas de descompresión al abrir imágenes externas.
 Image.MAX_IMAGE_PIXELS = 40_000_000
 
@@ -347,28 +347,52 @@ def _precio_pill(dibujo, precio, x, y, alto, max_ancho, tam):
 # ---------------------------------------------------------------------------
 
 def _imagen_producto(producto):
-    """Primera imagen del producto, sea archivo local o URL externa."""
+    """Primera imagen usable: archivos locales primero, después links externos.
+
+    En PythonAnywhere free los links externos pueden estar bloqueados por el
+    proxy de salida. Por eso una foto subida tiene prioridad aunque el link
+    esté primero en la galería.
+    """
     try:
-        relacionada = producto.imagenes.first()
+        imagenes = list(producto.imagenes.all())
     except Exception:  # pragma: no cover - defensivo ante datos raros
         logger.warning('No se pudieron leer las imágenes de %s', producto.pk)
         return None
-    if relacionada is None:
-        return None
 
-    try:
-        if relacionada.imagen:
+    for relacionada in imagenes:
+        if not relacionada.imagen:
+            continue
+        try:
             with Image.open(relacionada.imagen.path) as archivo:
                 return archivo.convert('RGB').copy()
-        if relacionada.url:
-            return _descargar(relacionada.url)
-    except (OSError, ValueError, UnidentifiedImageError):
-        logger.warning('Imagen inválida para el producto %s', producto.pk)
-    except Exception:  # pragma: no cover - red, storage, permisos
+        except (OSError, ValueError, UnidentifiedImageError):
+            logger.warning(
+                'Imagen local inválida para el producto %s', producto.pk,
+            )
+        except Exception:  # pragma: no cover - storage, permisos
+            logger.warning(
+                'No se pudo abrir la imagen local del producto %s',
+                producto.pk, exc_info=True,
+            )
+
+    for relacionada in imagenes:
+        if not relacionada.url:
+            continue
+        try:
+            imagen = _descargar(relacionada.url)
+        except Exception:  # pragma: no cover - red bloqueada, timeout
+            logger.warning(
+                'No se pudo descargar %s (producto %s)',
+                relacionada.url, producto.pk, exc_info=True,
+            )
+            continue
+        if imagen is not None:
+            return imagen
         logger.warning(
-            'No se pudo abrir la imagen del producto %s', producto.pk,
-            exc_info=True,
+            'La imagen externa no es válida: %s (producto %s)',
+            relacionada.url, producto.pk,
         )
+
     return None
 
 
@@ -377,7 +401,14 @@ def _descargar(url):
     if partes.scheme not in ('http', 'https'):
         return None
 
-    pedido = Request(url, headers={'User-Agent': 'StockSys/1.0'})
+    pedido = Request(url, headers={
+        'User-Agent': (
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+            'AppleWebKit/537.36 (KHTML, like Gecko) '
+            'Chrome/120.0 Safari/537.36'
+        ),
+        'Accept': 'image/jpeg,image/png,image/*;q=0.8',
+    })
     with urlopen(pedido, timeout=TIMEOUT) as respuesta:
         tipo = (respuesta.headers.get('Content-Type') or '').lower()
         if tipo and not tipo.startswith('image/'):
