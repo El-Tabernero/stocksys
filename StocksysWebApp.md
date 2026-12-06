@@ -439,9 +439,13 @@ lista para Instagram o WhatsApp, sin Canva y sin salir del panel.
   placeholder si no hay foto.
 - Botones **Compartir** (Web Share API con archivo; descarga como fallback),
   **Descargar** y **Copiar texto**.
-- Acción "Crear publicación" en el detalle del producto, solo para ADMIN.
-- 15 tests: permisos, aislamiento por empresa, tamaños de salida, producto sin
-  foto, imagen corrupta, nombre largo y que generar no modifique el producto.
+- Acción **"Compartir en redes"** en el detalle del producto, solo para ADMIN.
+- En la PWA, sección **"Publicación para redes"** en la ficha del producto (solo
+  ADMIN) con botones **Compartir story** y **Compartir feed**; usa
+  `GET /api/mobile/productos/<pk>/publicacion/?formato=story|feed` con token.
+- 21 tests: permisos web y móviles, aislamiento por empresa, tamaños de salida,
+  producto sin foto, imagen corrupta, nombre largo y que generar no modifique
+  el producto.
 
 **Criterios de aceptación**
 - El empleado no ve la acción y, si entra por URL, vuelve al dashboard.
@@ -458,8 +462,8 @@ lista para Instagram o WhatsApp, sin Canva y sin salir del panel.
 - Etiqueta de oferta (no existe precio anterior) y edición del texto.
 - Botón de compartir para clientes en la tiendita (otro proyecto).
 
-**Verificación**: `manage.py test inventory marketing` (213 tests) + E2E de panel
-con generación, descarga y permisos.
+**Verificación**: `manage.py test inventory marketing` (219 tests) + E2E de panel
+y PWA con generación, compartir y permisos.
 
 ---
 
@@ -617,3 +621,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 03/12/2026 | Etapa 3.6: sección Clientes con listado y ficha; sin cuentas ni login de compradores |
 | 06/12/2026 | Etapa 3.7: app `marketing`, generación con Pillow de story 9:16 y feed 1:1 |
 | 06/12/2026 | Compartir con Web Share API (menú del celular); publicar en Instagram por API queda para después |
+| 06/12/2026 | La PWA también comparte story/feed desde la ficha del producto (endpoint con token + EsAdmin) |

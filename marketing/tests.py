@@ -14,6 +14,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
 
 from inventory.models import (
     Empresa, PerfilUsuario, Producto, ProductoImagen,
@@ -254,3 +256,66 @@ class MarketingCaptionTests(MarketingBase):
     def test_formato_desconocido_falla(self):
         with self.assertRaises(ValueError):
             generar_publicacion(self.producto, 'cuadrado')
+
+
+class MarketingMobileTests(MarketingBase):
+    def setUp(self):
+        super().setUp()
+        self.api = APIClient()
+        self.token_admin = Token.objects.create(user=self.admin)
+        self.token_empleado = Token.objects.create(user=self.empleado)
+
+    def url(self, formato='story', producto=None):
+        producto = producto or self.producto
+        return (
+            reverse('mobile_publicacion_imagen', args=[producto.pk])
+            + f'?formato={formato}'
+        )
+
+    def autenticar(self, token):
+        self.api.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+
+    def test_admin_recibe_story_jpeg(self):
+        self.autenticar(self.token_admin)
+
+        respuesta = self.api.get(self.url('story'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta['Content-Type'], 'image/jpeg')
+        with Image.open(io.BytesIO(respuesta.content)) as imagen:
+            self.assertEqual(imagen.size, (1080, 1920))
+
+    def test_admin_recibe_feed_jpeg(self):
+        self.autenticar(self.token_admin)
+
+        respuesta = self.api.get(self.url('feed'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        with Image.open(io.BytesIO(respuesta.content)) as imagen:
+            self.assertEqual(imagen.size, (1080, 1080))
+
+    def test_empleado_recibe_403(self):
+        self.autenticar(self.token_empleado)
+
+        respuesta = self.api.get(self.url('story'))
+
+        self.assertEqual(respuesta.status_code, 403)
+
+    def test_sin_token_401(self):
+        respuesta = self.api.get(self.url('story'))
+
+        self.assertEqual(respuesta.status_code, 401)
+
+    def test_producto_de_otra_empresa_404(self):
+        self.autenticar(self.token_admin)
+
+        respuesta = self.api.get(self.url('story', producto=self.producto_b))
+
+        self.assertEqual(respuesta.status_code, 404)
+
+    def test_formato_invalido_404(self):
+        self.autenticar(self.token_admin)
+
+        respuesta = self.api.get(self.url('cuadrado'))
+
+        self.assertEqual(respuesta.status_code, 404)

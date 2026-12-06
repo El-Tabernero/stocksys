@@ -84,9 +84,41 @@ export async function apiFetch(
   return datos
 }
 
+/**
+ * Descarga una respuesta binaria (por ejemplo el JPEG de una publicación).
+ * No usa `apiFetch` porque ese parsea JSON y acá el cuerpo es una imagen.
+ */
+export async function apiBlob(ruta, { token } = {}) {
+  const opciones = { headers: {} }
+  if (token) opciones.headers.Authorization = `Token ${token}`
+
+  let respuesta
+  try {
+    respuesta = await fetch(urlApi(ruta), opciones)
+  } catch (error) {
+    throw new ApiError(
+      'Sin conexión. Revisá tu red e intentá de nuevo.',
+      0,
+      null,
+    )
+  }
+
+  if (respuesta.status === 401) {
+    window.dispatchEvent(new Event('stocksys:401'))
+    throw new ApiError('Tu sesión venció. Volvé a ingresar.', 401, null)
+  }
+  if (!respuesta.ok) {
+    throw new ApiError(
+      `No pudimos generar la imagen (${respuesta.status}).`,
+      respuesta.status,
+      null,
+    )
+  }
+  return respuesta.blob()
+}
+
 /** Borra las cachés de la API (al cerrar sesión o cambiar de usuario). */
-export function limpiarCacheApi() {
-  if (typeof caches === 'undefined') return
+export function limpiarCacheApi() {  if (typeof caches === 'undefined') return
   caches
     .keys()
     .then((claves) => {

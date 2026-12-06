@@ -980,6 +980,26 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* ---------- Publicación para redes ---------- */
+
+.publicacion-redes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.publicacion-redes__acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 380px) {
+  .publicacion-redes__acciones {
+    grid-template-columns: 1fr;
+  }
+}
+
 .mini-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

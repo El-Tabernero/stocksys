@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
+import { apiBlob } from '../api/client.js'
 import { useAuth } from '../auth/AuthContext.jsx'
 import Badge from '../components/Badge.jsx'
 import Encabezado from '../components/Encabezado.jsx'
@@ -16,15 +17,47 @@ import {
 
 export default function ProductoDetalle() {
   const { id } = useParams()
-  const { esAdmin } = useAuth()
+  const { esAdmin, token } = useAuth()
   const { datos: producto, cargando, error, recargar } = useApi(
     `/api/mobile/productos/${id}/`,
   )
   const [indice, setIndice] = useState(0)
+  const [archivos, setArchivos] = useState({})
 
   useEffect(() => {
     setIndice(0)
   }, [id])
+
+  useEffect(() => {
+    if (!esAdmin || !producto?.id) return undefined
+    let activo = true
+
+    const cargar = async (formato) => {
+      try {
+        const blob = await apiBlob(
+          `/api/mobile/productos/${producto.id}/publicacion/?formato=${formato}`,
+          { token },
+        )
+        if (!activo) return
+        setArchivos((previos) => ({
+          ...previos,
+          [formato]: new File([blob], `publicacion-${formato}.jpg`, {
+            type: 'image/jpeg',
+          }),
+        }))
+      } catch {
+        if (activo) {
+          setArchivos((previos) => ({ ...previos, [formato]: null }))
+        }
+      }
+    }
+
+    cargar('story')
+    cargar('feed')
+    return () => {
+      activo = false
+    }
+  }, [esAdmin, producto?.id, token])
 
   if (cargando) {
     return (
@@ -52,6 +85,36 @@ export default function ProductoDetalle() {
   const imagenes = producto.imagenes || []
   const principal = imagenes[indice]?.src || producto.imagen || null
   const atributos = Object.entries(producto.atributos || {})
+
+  function descargarArchivo(archivo) {
+    const url = URL.createObjectURL(archivo)
+    const enlace = document.createElement('a')
+    enlace.href = url
+    enlace.download = archivo.name
+    document.body.appendChild(enlace)
+    enlace.click()
+    enlace.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  async function compartirPublicacion(formato) {
+    const archivo = archivos[formato]
+    if (!archivo) return
+
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      try {
+        await navigator.share({
+          files: [archivo],
+          title: producto.nombre,
+          text: `${producto.nombre}\n${dinero(producto.precio_venta)}`,
+        })
+      } catch (error) {
+        if (error.name !== 'AbortError') descargarArchivo(archivo)
+      }
+    } else {
+      descargarArchivo(archivo)
+    }
+  }
 
   return (
     <div className="pagina">
@@ -121,6 +184,44 @@ export default function ProductoDetalle() {
           <p className="detalle__descripcion">{producto.descripcion}</p>
         ) : null}
       </section>
+
+      {esAdmin ? (
+        <section className="seccion">
+          <h2 className="seccion__titulo">Publicación para redes</h2>
+          <div className="tarjeta publicacion-redes">
+            <p className="texto-suave texto-chico">
+              Se genera con la foto y los datos de este producto. Story es 9:16;
+              feed, 1:1.
+            </p>
+            <div className="publicacion-redes__acciones">
+              <button
+                type="button"
+                className="boton boton--primario"
+                onClick={() => compartirPublicacion('story')}
+                disabled={!archivos.story}
+              >
+                {archivos.story
+                  ? 'Compartir story'
+                  : archivos.story === null
+                    ? 'Story no disponible'
+                    : 'Preparando story…'}
+              </button>
+              <button
+                type="button"
+                className="boton boton--fantasma"
+                onClick={() => compartirPublicacion('feed')}
+                disabled={!archivos.feed}
+              >
+                {archivos.feed
+                  ? 'Compartir feed'
+                  : archivos.feed === null
+                    ? 'Feed no disponible'
+                    : 'Preparando feed…'}
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {atributos.length > 0 ? (
         <section className="seccion">
