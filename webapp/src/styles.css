@@ -420,6 +420,57 @@ a {
   color: var(--texto-suave);
 }
 
+/* ---------- Filtros desplegables ---------- */
+
+.filtros-mas {
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  overflow: hidden;
+}
+
+.filtros-mas__resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.filtros-mas__resumen::-webkit-details-marker {
+  display: none;
+}
+
+.filtros-mas__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.filtros-mas__flecha {
+  display: inline-block;
+  transition: transform 160ms ease;
+}
+
+.filtros-mas[open] .filtros-mas__flecha {
+  transform: rotate(180deg);
+}
+
+.filtros-mas__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 14px 14px;
+}
+
 .etiqueta-estatica {
   display: inline-flex;
   align-items: center;

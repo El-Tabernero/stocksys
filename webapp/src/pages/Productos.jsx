@@ -78,6 +78,7 @@ export default function Productos() {
   const { datos: atributos } = useApi('/api/mobile/atributos/')
 
   const hayFiltros = Boolean(qParam || categoriaId || estado || orden || opciones.length)
+  const filtrosAvanzados = (categoriaId ? 1 : 0) + opciones.length
   const totalPaginas = Math.max(1, Math.ceil((datos?.count || 0) / 20))
 
   function limpiar() {
@@ -150,53 +151,72 @@ export default function Productos() {
           ))}
         </div>
 
-        {categorias?.length ? (
-          <div className="chips" role="group" aria-label="Categoría">
-            <button
-              type="button"
-              className={`chip ${!categoriaId ? 'chip--activo' : ''}`}
-              aria-pressed={!categoriaId}
-              onClick={() => setParam('categoria', '')}
-            >
-              Todas
-            </button>
-            {categorias.map((categoria) => (
-              <button
-                key={categoria.id}
-                type="button"
-                className={`chip ${
-                  String(categoria.id) === categoriaId ? 'chip--activo' : ''
-                }`}
-                aria-pressed={String(categoria.id) === categoriaId}
-                onClick={() => setParam('categoria', categoria.id)}
-              >
-                {categoria.nombre}
-              </button>
-            ))}
-          </div>
-        ) : null}
+        {categorias?.length || atributos?.length ? (
+          <details className="filtros-mas">
+            <summary className="filtros-mas__resumen">
+              <span>Categorías y atributos</span>
+              <span className="filtros-mas__meta">
+                {filtrosAvanzados > 0
+                  ? `${filtrosAvanzados} activo${filtrosAvanzados === 1 ? '' : 's'}`
+                  : 'Ver'}
+                <span className="filtros-mas__flecha" aria-hidden="true">▾</span>
+              </span>
+            </summary>
 
-        {atributos?.map((atributo) => (
-          <div key={atributo.id} className="filtro-grupo">
-            <p className="filtro-grupo__titulo">{atributo.nombre}</p>
-            <div className="chips" role="group" aria-label={atributo.nombre}>
-              {atributo.opciones.map((opcion) => {
-                const activa = opciones.includes(String(opcion.id))
-                return (
-                  <button
-                    key={opcion.id}
-                    type="button"
-                    className={`chip ${activa ? 'chip--activo' : ''}`}
-                    aria-pressed={activa}
-                    onClick={() => alternarOpcion(opcion.id)}
-                  >
-                    {opcion.valor}
-                  </button>
-                )
-              })}
+            <div className="filtros-mas__contenido">
+              {categorias?.length ? (
+                <div className="filtro-grupo">
+                  <p className="filtro-grupo__titulo">Categoría</p>
+                  <div className="chips" role="group" aria-label="Categoría">
+                    <button
+                      type="button"
+                      className={`chip ${!categoriaId ? 'chip--activo' : ''}`}
+                      aria-pressed={!categoriaId}
+                      onClick={() => setParam('categoria', '')}
+                    >
+                      Todas
+                    </button>
+                    {categorias.map((categoria) => (
+                      <button
+                        key={categoria.id}
+                        type="button"
+                        className={`chip ${
+                          String(categoria.id) === categoriaId ? 'chip--activo' : ''
+                        }`}
+                        aria-pressed={String(categoria.id) === categoriaId}
+                        onClick={() => setParam('categoria', categoria.id)}
+                      >
+                        {categoria.nombre}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {atributos?.map((atributo) => (
+                <div key={atributo.id} className="filtro-grupo">
+                  <p className="filtro-grupo__titulo">{atributo.nombre}</p>
+                  <div className="chips" role="group" aria-label={atributo.nombre}>
+                    {atributo.opciones.map((opcion) => {
+                      const activa = opciones.includes(String(opcion.id))
+                      return (
+                        <button
+                          key={opcion.id}
+                          type="button"
+                          className={`chip ${activa ? 'chip--activo' : ''}`}
+                          aria-pressed={activa}
+                          onClick={() => alternarOpcion(opcion.id)}
+                        >
+                          {opcion.valor}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-        ))}
+          </details>
+        ) : null}
 
         <div className="fila-filtros">
           <label className="campo campo--compacto">
