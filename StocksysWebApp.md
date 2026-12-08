@@ -472,6 +472,52 @@ y PWA con generación, compartir y permisos.
 
 ---
 
+### Etapa 3.8 — Módulo Turnos (MVP)
+
+**Objetivo**: sumar un módulo de turnos reutilizable, separado del e-commerce y
+aislado por empresa, para clientes de estética, kinesiología, masajes, etc.
+
+**Entregables**
+- App Django `turnos` independiente de `inventory`; solo depende de `Empresa`.
+- Modelos: `Cliente`, `Profesional`, `Rubro`, `Servicio`,
+  `ProfesionalServicio`, `Turno` y `Pago`.
+- `turnos.Cliente` con **número por empresa** (`01`, `02`, …), único por
+  empresa; el `id` interno queda para las relaciones.
+- Admin de Django con aislamiento multi-empresa: cada usuario ve y edita solo
+  su empresa; los superusuarios ven todo.
+- Reglas: sin superposición por profesional, profesional habilitado para el
+  servicio, precio y fin como snapshot, estados y auditoría.
+- Pagos: seña, saldo, pago total y reembolso; saldo calculado, no guardado.
+- Comando `seed_turnos --empresa <id> --demo` para cargar datos de prueba.
+- 31 tests: numeración, validaciones, pagos, transiciones y admin.
+
+**Criterios de aceptación**
+- Dos empresas pueden tener el cliente `01` sin mezclarse.
+- No se aceptan turnos superpuestos para el mismo profesional; los cancelados
+  y ausentes liberan el horario.
+- Un turno de otra empresa responde error de validación.
+- Cambiar el precio del servicio no altera turnos anteriores.
+- Un usuario de una empresa no ve clientes ni turnos de otra en el admin.
+
+**Fuera de alcance (siguiente fase)**
+- Panel propio de turnos: agenda, formularios y detalle.
+- Horarios, ausencias, atenciones, obras sociales y sucursales.
+- Reserva pública del cliente, recordatorios y PWA de turnos.
+
+**Verificación**: `manage.py test inventory marketing turnos` (251 tests) +
+revisión del admin con datos de `seed_turnos`.
+
+**Modularidad (siguiente diseño)**: para ofrecer “e-commerce”, “turnos” o ambos
+según el cliente, `Empresa` debería tener módulos habilitados (por ejemplo
+`usa_inventario` y `usa_turnos`, o un M2M de módulos). El sidebar y las rutas
+del panel se muestran/ocultan según esos flags, y el alta del cliente se hace
+desde el admin de Django: crear `Empresa`, asignar módulos, crear su usuario
+ADMIN y correr el seed correspondiente. La base sigue siendo compartida; una
+base física por cliente solo si se exige aislamiento legal, desplegando otra
+instancia con el mismo código.
+
+---
+
 ### Etapa 4 — Escritura / administración (~2-3 días) → **producto completo**
 
 **Objetivo**: el gerente opera desde el celular.
@@ -599,6 +645,7 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 - [x] Etapa 3.5 — Compras de la tienda en panel y mobile, con cancelación y reposición de stock
 - [x] Etapa 3.6 — Clientes de la tienda: listado y ficha con historial, solo lectura
 - [x] Etapa 3.7 — Publicaciones para redes: story y feed desde el producto, con compartir nativo
+- [x] Etapa 3.8 — Módulo Turnos (MVP): modelos, reglas, admin multi-empresa y pagos
 - [ ] Etapa 4 — escritura, reportes, botones de stock
 - [ ] Etapa 5 — extras cotizados aparte
 - [ ] Deploy backend + CORS + Vercel
@@ -627,3 +674,5 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 06/12/2026 | Etapa 3.7: app `marketing`, generación con Pillow de story 9:16 y feed 1:1 |
 | 06/12/2026 | Compartir con Web Share API (menú del celular); publicar en Instagram por API queda para después |
 | 06/12/2026 | La PWA también comparte story/feed desde la ficha del producto (endpoint con token + EsAdmin) |
+| 08/12/2026 | Módulo Turnos MVP: app separada, cliente con número por empresa y admin multi-empresa |
+| 08/12/2026 | Próximo paso de modularidad: módulos habilitados por `Empresa` para mostrar panel de stock y/o turnos |
