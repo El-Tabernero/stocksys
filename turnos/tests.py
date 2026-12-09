@@ -471,6 +471,77 @@ class ModulosYPanelTests(TurnosBase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertContains(respuesta, 'ya tiene un turno')
 
+    def test_crear_turno_con_cliente_nuevo(self):
+        inicio = timezone.localtime() + timedelta(days=2)
+        inicio = inicio.replace(hour=17, minute=0, second=0, microsecond=0)
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_crear'),
+            {
+                'cliente': '',
+                'cliente_nombre': 'Nuevo',
+                'cliente_apellido': 'Cliente',
+                'cliente_dni': '40111888',
+                'cliente_telefono': '1145551111',
+                'profesional': self.profesional.pk,
+                'servicio': self.servicio.pk,
+                'fecha_hora_inicio': inicio.strftime('%Y-%m-%dT%H:%M'),
+                'precio_acordado': '',
+                'observaciones': 'Cliente que llegó sin estar cargado',
+            },
+            follow=True,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        nuevo = Cliente.objects.get(dni='40111888')
+        self.assertEqual(nuevo.empresa, self.empresa)
+        turno = Turno.objects.get(
+            observaciones='Cliente que llegó sin estar cargado',
+        )
+        self.assertEqual(turno.cliente, nuevo)
+
+    def test_turno_sin_cliente_ni_datos_nuevos_falla(self):
+        inicio = timezone.localtime() + timedelta(days=3)
+        inicio = inicio.replace(hour=18, minute=0, second=0, microsecond=0)
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_crear'),
+            {
+                'cliente': '',
+                'cliente_nombre': '',
+                'cliente_apellido': '',
+                'profesional': self.profesional.pk,
+                'servicio': self.servicio.pk,
+                'fecha_hora_inicio': inicio.strftime('%Y-%m-%dT%H:%M'),
+                'precio_acordado': '',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Elegí un cliente de la lista')
+
+    def test_cliente_nuevo_con_dni_duplicado_no_crea_nada(self):
+        inicio = timezone.localtime() + timedelta(days=4)
+        inicio = inicio.replace(hour=19, minute=0, second=0, microsecond=0)
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_crear'),
+            {
+                'cliente': '',
+                'cliente_nombre': 'Duplicado',
+                'cliente_apellido': 'Cliente',
+                'cliente_dni': self.cliente.dni,
+                'profesional': self.profesional.pk,
+                'servicio': self.servicio.pk,
+                'fecha_hora_inicio': inicio.strftime('%Y-%m-%dT%H:%M'),
+                'precio_acordado': '',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'No se pudo crear el cliente')
+        self.assertFalse(Cliente.objects.filter(nombre='Duplicado').exists())
+
     def test_cambiar_estado_desde_el_panel(self):
         turno = self.crear_turno_hoy()
 

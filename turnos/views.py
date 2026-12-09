@@ -6,6 +6,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import Http404
@@ -220,7 +221,34 @@ def turno_detalle(request, pk):
 @requiere_staff
 def turno_crear(request):
     empresa = _empresa(request)
-    form = TurnoForm(request.POST or None, empresa=empresa)
+    datos = request.POST.copy() if request.method == 'POST' else None
+    cliente_error = None
+
+    if request.method == 'POST' and not datos.get('cliente'):
+        nombre = (datos.get('cliente_nombre') or '').strip()
+        apellido = (datos.get('cliente_apellido') or '').strip()
+        if nombre and apellido:
+            try:
+                cliente = Cliente(
+                    empresa=empresa,
+                    nombre=nombre,
+                    apellido=apellido,
+                    dni=(datos.get('cliente_dni') or '').strip() or None,
+                    telefono=(datos.get('cliente_telefono') or '').strip(),
+                )
+                cliente.full_clean()
+                cliente.save()
+                datos['cliente'] = str(cliente.pk)
+            except ValidationError as error:
+                cliente_error = 'No se pudo crear el cliente: ' + ' '.join(
+                    error.messages,
+                )
+
+    form = TurnoForm(datos, empresa=empresa) if request.method == 'POST' else (
+        TurnoForm(empresa=empresa)
+    )
+    if cliente_error:
+        form.add_error('cliente', cliente_error)
 
     if request.method == 'POST' and form.is_valid():
         turno = form.save()
@@ -230,8 +258,7 @@ def turno_crear(request):
     return render(request, 'turnos/turno_form.html', {
         'form': form,
         'hay_datos': (
-            form.fields['cliente'].queryset.exists()
-            and form.fields['profesional'].queryset.exists()
+            form.fields['profesional'].queryset.exists()
             and form.fields['servicio'].queryset.exists()
         ),
     })

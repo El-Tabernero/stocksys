@@ -24,6 +24,21 @@ def _estilizar(form):
 
 
 class TurnoForm(forms.ModelForm):
+    cliente_nombre = forms.CharField(
+        max_length=100, required=False,
+        label='Nombre del cliente nuevo',
+    )
+    cliente_apellido = forms.CharField(
+        max_length=100, required=False,
+        label='Apellido del cliente nuevo',
+    )
+    cliente_dni = forms.CharField(
+        max_length=20, required=False, label='DNI del cliente nuevo',
+    )
+    cliente_telefono = forms.CharField(
+        max_length=30, required=False, label='Teléfono del cliente nuevo',
+    )
+
     class Meta:
         model = Turno
         fields = [
@@ -57,6 +72,10 @@ class TurnoForm(forms.ModelForm):
         self.fields['precio_acordado'].help_text = (
             'Si lo dejás vacío, se usa el precio del servicio.'
         )
+        self.fields['cliente'].required = False
+        self.fields['cliente'].help_text = (
+            'Elegí uno existente o cargá los datos del cliente nuevo abajo.'
+        )
         self.fields['fecha_hora_inicio'].input_formats = [
             '%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M',
         ]
@@ -66,6 +85,18 @@ class TurnoForm(forms.ModelForm):
             ).strftime('%Y-%m-%dT%H:%M')
 
         _estilizar(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get('cliente'):
+            nombre = (cleaned.get('cliente_nombre') or '').strip()
+            apellido = (cleaned.get('cliente_apellido') or '').strip()
+            if not nombre or not apellido:
+                raise forms.ValidationError(
+                    'Elegí un cliente de la lista o completá nombre y apellido '
+                    'para crear uno nuevo.'
+                )
+        return cleaned
 
 
 class PagoForm(forms.ModelForm):
