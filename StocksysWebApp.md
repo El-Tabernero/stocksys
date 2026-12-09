@@ -723,3 +723,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 08/12/2026 | Etapa 3.9: `usa_inventario`/`usa_turnos`, middleware por módulo y panel de Turnos separado |
 | 09/12/2026 | El ADMIN del cliente gestiona clientes, profesionales, servicios y rubros desde el panel; el admin de Django queda para el dueño del SaaS |
 | 09/12/2026 | Alta rápida de cliente desde el formulario de turno para el flujo de mostrador |
+| 09/12/2026 | Panel con selector de tema y paletas (clásica, rosa/naranja, azul/violeta), guardadas en el navegador |
