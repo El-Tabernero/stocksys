@@ -9,6 +9,7 @@ urlpatterns = [
     path('logout/', views.logout_view, name='logout'),
     path('invitado/', views.invitado, name='invitado'),
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('dashboard/inventario/', views.dashboard_inventario, name='dashboard_inventario'),
     path('reportes/', views.reporte, name='reporte'),
     path('movimientos/', views.movimientos_lista, name='movimientos_lista'),
     path('compras/', views.compras_lista, name='compras_lista'),

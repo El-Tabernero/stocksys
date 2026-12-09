@@ -22,6 +22,7 @@ from .models import (
 )
 from .decorators import requiere_admin
 from . import ordenes as reglas_compras
+from core.modulos import MODULOS, modulos_empresa
 
 
 class ProductoImagenForm(forms.Form):
@@ -179,6 +180,23 @@ def nosotros(request):
 
 @login_required(login_url='login')
 def dashboard(request):
+    """Inicio del panel: deriva al dashboard del módulo contratado."""
+    empresa = request.user.perfil.empresa
+    activos = modulos_empresa(empresa)
+
+    if not activos:
+        return render(request, 'inventory/sin_modulos.html')
+    if activos == ['turnos']:
+        return redirect('turnos:dashboard')
+    if len(activos) > 1:
+        return render(request, 'inventory/home_modulos.html', {
+            'modulos': [MODULOS[codigo] for codigo in activos],
+        })
+    return dashboard_inventario(request)
+
+
+@login_required(login_url='login')
+def dashboard_inventario(request):
     perfil = request.user.perfil
     empresa = perfil.empresa
 

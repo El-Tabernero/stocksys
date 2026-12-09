@@ -13,6 +13,8 @@ class Empresa(models.Model):
     nombre = models.CharField(max_length=150)
     cuit_o_id = models.CharField(max_length=20, blank=True, null=True)
     activa = models.BooleanField(default=True)
+    usa_inventario = models.BooleanField(default=True)
+    usa_turnos = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

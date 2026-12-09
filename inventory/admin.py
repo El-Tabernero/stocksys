@@ -13,8 +13,12 @@ class OpcionAtributoInline(admin.TabularInline):
 
 @admin.register(Empresa)
 class EmpresaAdmin(admin.ModelAdmin):
-    list_display = ['nombre', 'cuit_o_id', 'activa', 'created_at']
-    list_filter = ['activa']
+    list_display = [
+        'nombre', 'cuit_o_id', 'activa', 'usa_inventario', 'usa_turnos',
+        'created_at',
+    ]
+    list_filter = ['activa', 'usa_inventario', 'usa_turnos']
+    list_editable = ['activa', 'usa_inventario', 'usa_turnos']
     search_fields = ['nombre', 'cuit_o_id']
 
 

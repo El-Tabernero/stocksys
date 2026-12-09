@@ -370,3 +370,181 @@ class AdminTurnosTests(TurnosBase):
         nuevo = Cliente.objects.get(nombre='Nuevo')
         self.assertEqual(nuevo.empresa, self.empresa)
         self.assertEqual(nuevo.numero, 2)
+
+
+class ModulosYPanelTests(TurnosBase):
+    def setUp(self):
+        super().setUp()
+        self.empresa.usa_inventario = False
+        self.empresa.usa_turnos = True
+        self.empresa.save()
+        self.client.force_login(self.admin)
+
+    def crear_turno_hoy(self, hora=10, **kwargs):
+        inicio = timezone.localtime().replace(
+            hour=hora, minute=0, second=0, microsecond=0,
+        )
+        return self.crear_turno(inicio=inicio, **kwargs)
+
+    def test_dashboard_redirige_a_turnos(self):
+        respuesta = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(respuesta.url, reverse('turnos:dashboard'))
+
+    def test_dashboard_turnos_muestra_kpis(self):
+        self.crear_turno_hoy()
+
+        respuesta = self.client.get(reverse('turnos:dashboard'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Agenda de hoy')
+        self.assertContains(respuesta, 'Ingresos de hoy')
+
+    def test_modulo_inventario_bloqueado(self):
+        respuesta = self.client.get(reverse('producto_lista'))
+
+        self.assertEqual(respuesta.status_code, 404)
+
+    def test_dashboard_inventario_bloqueado(self):
+        respuesta = self.client.get(reverse('dashboard_inventario'))
+
+        self.assertEqual(respuesta.status_code, 404)
+
+    def test_agenda_lista_y_detalle(self):
+        turno = self.crear_turno_hoy()
+
+        agenda = self.client.get(reverse('turnos:agenda'))
+        lista = self.client.get(reverse('turnos:turno_lista'))
+        detalle = self.client.get(
+            reverse('turnos:turno_detalle', args=[turno.pk]),
+        )
+
+        self.assertEqual(agenda.status_code, 200)
+        self.assertContains(agenda, 'Pérez')
+        self.assertEqual(lista.status_code, 200)
+        self.assertContains(lista, 'Pérez')
+        self.assertEqual(detalle.status_code, 200)
+        self.assertContains(detalle, 'Resumen')
+
+    def test_crear_turno(self):
+        inicio = timezone.localtime() + timedelta(days=1)
+        inicio = inicio.replace(hour=15, minute=0, second=0, microsecond=0)
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_crear'),
+            {
+                'cliente': self.cliente.pk,
+                'profesional': self.profesional.pk,
+                'servicio': self.servicio.pk,
+                'fecha_hora_inicio': inicio.strftime('%Y-%m-%dT%H:%M'),
+                'precio_acordado': '',
+                'observaciones': 'Turno de prueba',
+            },
+            follow=True,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        turno = Turno.objects.get(observaciones='Turno de prueba')
+        self.assertEqual(turno.empresa, self.empresa)
+        self.assertEqual(turno.precio_acordado, self.servicio.precio)
+
+    def test_crear_turno_superpuesto_muestra_error(self):
+        inicio = timezone.localtime() + timedelta(days=1)
+        inicio = inicio.replace(hour=16, minute=0, second=0, microsecond=0)
+        self.crear_turno(inicio=inicio)
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_crear'),
+            {
+                'cliente': self.cliente.pk,
+                'profesional': self.profesional.pk,
+                'servicio': self.servicio.pk,
+                'fecha_hora_inicio': (
+                    inicio + timedelta(minutes=30)
+                ).strftime('%Y-%m-%dT%H:%M'),
+                'precio_acordado': '',
+                'observaciones': '',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'ya tiene un turno')
+
+    def test_cambiar_estado_desde_el_panel(self):
+        turno = self.crear_turno_hoy()
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_estado', args=[turno.pk]),
+            {'estado': Turno.Estado.CONFIRMADO},
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        turno.refresh_from_db()
+        self.assertEqual(turno.estado, Turno.Estado.CONFIRMADO)
+        self.assertEqual(turno.estado_actualizado_por, self.admin)
+
+    def test_registrar_pago_desde_el_panel(self):
+        turno = self.crear_turno_hoy()
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_pago', args=[turno.pk]),
+            {
+                'monto': '5000',
+                'metodo': Pago.Metodo.EFECTIVO,
+                'concepto': Pago.Concepto.SENIA,
+                'referencia': '',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(turno.total_pagado, Decimal('5000'))
+        self.assertEqual(turno.saldo, Decimal('15000'))
+
+    def test_invitado_no_entra_a_turnos(self):
+        self.client.force_login(self.admin)
+        sesion = self.client.session
+        sesion['is_guest'] = True
+        sesion.save()
+
+        respuesta = self.client.get(reverse('turnos:dashboard'))
+
+        self.assertEqual(respuesta.status_code, 404)
+
+
+class ModuloAmbosTests(TurnosBase):
+    def setUp(self):
+        super().setUp()
+        self.empresa.usa_inventario = True
+        self.empresa.usa_turnos = True
+        self.empresa.save()
+        self.client.force_login(self.admin)
+
+    def test_dashboard_ofrece_los_dos_modulos(self):
+        respuesta = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'Elegí un módulo')
+        self.assertContains(respuesta, 'Stock y tienda')
+        self.assertContains(respuesta, 'Turnos')
+
+    def test_turnos_disponible(self):
+        respuesta = self.client.get(reverse('turnos:dashboard'))
+
+        self.assertEqual(respuesta.status_code, 200)
+
+
+class ModuloStockSoloTests(TurnosBase):
+    def test_turnos_bloqueado(self):
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.get(reverse('turnos:dashboard'))
+
+        self.assertEqual(respuesta.status_code, 404)
+
+    def test_dashboard_stock_sigue_funcionando(self):
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(respuesta.status_code, 200)

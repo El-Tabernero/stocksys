@@ -4,6 +4,8 @@ from django.utils import timezone
 
 from .decorators import es_admin, es_invitado
 
+from core.modulos import modulos_empresa
+
 
 def guest(request):
     es_guest = es_invitado(request)
@@ -22,4 +24,18 @@ def guest(request):
         'es_invitado': es_guest,
         'guest_restante_seg': restante,
         'es_admin': es_admin(request),
+    }
+
+
+def modulos(request):
+    """Módulos contratados por la empresa del usuario, para el panel."""
+    user = getattr(request, 'user', None)
+    perfil = getattr(user, 'perfil', None) if user and user.is_authenticated else None
+    empresa = perfil.empresa if perfil else None
+    activos = modulos_empresa(empresa)
+    return {
+        'modulos_activos': activos,
+        'usa_inventario': 'inventario' in activos,
+        'usa_turnos': 'turnos' in activos,
+        'empresa_modulos': empresa,
     }

@@ -1,0 +1,97 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}StockSys - Turnos{% endblock %}
+{% block section_title %}Turnos{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Agenda de hoy</h1>
+      <p class="mt-1 text-sm text-gray-500">{{ hoy|date:"l d/m/Y" }} · {{ resumen.total }} turno{{ resumen.total|pluralize:"s" }}</p>
+    </div>
+    <a href="{% url 'turnos:turno_crear' %}" class="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Nuevo turno</a>
+  </div>
+
+  <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Turnos</p>
+      <p class="mt-1 text-2xl font-bold text-gray-900">{{ resumen.total }}</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Confirmados</p>
+      <p class="mt-1 text-2xl font-bold text-blue-700">{{ resumen.confirmados }}</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Pendientes</p>
+      <p class="mt-1 text-2xl font-bold text-amber-700">{{ resumen.pendientes }}</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Ingresos de hoy</p>
+      <p class="mt-1 text-2xl font-bold text-green-700">${{ ingresos_hoy|currency_ar }}</p>
+    </div>
+    <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Ausentes</p>
+      <p class="mt-1 text-2xl font-bold text-red-700">{{ resumen.ausentes }}</p>
+    </div>
+  </div>
+
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+      <h2 class="text-sm font-semibold text-gray-900">Turnos de hoy</h2>
+      <a href="{% url 'turnos:agenda' %}" class="text-xs font-medium text-brand-600 hover:text-brand-700">Ver agenda por fecha</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Hora</th>
+            <th class="px-5 py-3">Cliente</th>
+            <th class="px-5 py-3">Profesional</th>
+            <th class="px-5 py-3">Servicio</th>
+            <th class="px-5 py-3">Estado</th>
+            <th class="px-5 py-3">Saldo</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for turno in turnos_hoy %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3 whitespace-nowrap">
+              <a href="{% url 'turnos:turno_detalle' turno.pk %}" class="font-semibold text-brand-700 hover:underline">{{ turno.fecha_hora_inicio|date:"H:i" }}</a>
+              <span class="text-xs text-gray-400">– {{ turno.fecha_hora_fin|date:"H:i" }}</span>
+            </td>
+            <td class="px-5 py-3">
+              <p class="font-medium text-gray-900">{{ turno.cliente }}</p>
+              <p class="text-xs text-gray-400">{{ turno.cliente.telefono|default:"" }}</p>
+            </td>
+            <td class="px-5 py-3 text-gray-700">{{ turno.profesional }}</td>
+            <td class="px-5 py-3 text-gray-700">{{ turno.servicio.nombre }}</td>
+            <td class="px-5 py-3">{% include 'turnos/_estado.html' with turno=turno %}</td>
+            <td class="px-5 py-3 font-semibold {% if turno.saldo > 0 %}text-amber-700{% else %}text-green-700{% endif %}">${{ turno.saldo|currency_ar }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="px-5 py-14 text-center text-gray-400">No hay turnos para hoy.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-6">
+    <h2 class="mb-3 text-sm font-semibold text-gray-900">Próximos turnos</h2>
+    <div class="space-y-2">
+      {% for turno in proximos %}
+      <a href="{% url 'turnos:turno_detalle' turno.pk %}" class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm shadow-sm transition hover:border-brand-300">
+        <span class="font-medium text-gray-900">{{ turno.fecha_hora_inicio|date:"d/m/Y H:i" }} · {{ turno.cliente }}</span>
+        <span class="text-gray-500">{{ turno.profesional }} · {{ turno.servicio.nombre }}</span>
+        {% include 'turnos/_estado.html' with turno=turno %}
+      </a>
+      {% empty %}
+      <p class="rounded-xl border border-gray-200 bg-gray-50 px-4 py-4 text-sm text-gray-400">No hay turnos próximos.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

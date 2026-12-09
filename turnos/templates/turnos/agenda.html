@@ -1,0 +1,78 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}StockSys - Agenda{% endblock %}
+{% block section_title %}Agenda{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Agenda</h1>
+      <p class="mt-1 text-sm text-gray-500">{{ fecha|date:"l d/m/Y" }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="?fecha={{ anterior|date:'Y-m-d' }}{% if profesional_id %}&profesional={{ profesional_id }}{% endif %}" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">← Anterior</a>
+      <a href="{% url 'turnos:agenda' %}" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Hoy</a>
+      <a href="?fecha={{ siguiente|date:'Y-m-d' }}{% if profesional_id %}&profesional={{ profesional_id }}{% endif %}" class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Siguiente →</a>
+      <a href="{% url 'turnos:turno_crear' %}" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">Nuevo turno</a>
+    </div>
+  </div>
+
+  <form method="get" class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <label class="text-xs font-medium text-gray-500">
+      Fecha
+      <input type="date" name="fecha" value="{{ fecha|date:'Y-m-d' }}" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+    </label>
+    <label class="text-xs font-medium text-gray-500">
+      Profesional
+      <select name="profesional" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+        <option value="">Todos</option>
+        {% for profesional in profesionales %}
+        <option value="{{ profesional.pk }}" {% if profesional_id == profesional.pk|stringformat:"s" %}selected{% endif %}>{{ profesional }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Ver</button>
+    <a href="{% url 'turnos:agenda' %}" class="pb-2 text-sm font-medium text-red-500 hover:text-red-700">Limpiar</a>
+  </form>
+
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Hora</th>
+            <th class="px-5 py-3">Cliente</th>
+            <th class="px-5 py-3">Profesional</th>
+            <th class="px-5 py-3">Servicio</th>
+            <th class="px-5 py-3">Estado</th>
+            <th class="px-5 py-3">Saldo</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for turno in turnos %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3 whitespace-nowrap">
+              <a href="{% url 'turnos:turno_detalle' turno.pk %}" class="font-semibold text-brand-700 hover:underline">{{ turno.fecha_hora_inicio|date:"H:i" }}</a>
+              <span class="text-xs text-gray-400">– {{ turno.fecha_hora_fin|date:"H:i" }}</span>
+            </td>
+            <td class="px-5 py-3">
+              <p class="font-medium text-gray-900">{{ turno.cliente }}</p>
+              <p class="text-xs text-gray-400">{{ turno.cliente.telefono|default:"" }}</p>
+            </td>
+            <td class="px-5 py-3 text-gray-700">{{ turno.profesional }}</td>
+            <td class="px-5 py-3 text-gray-700">{{ turno.servicio.nombre }}</td>
+            <td class="px-5 py-3">{% include 'turnos/_estado.html' with turno=turno %}</td>
+            <td class="px-5 py-3 font-semibold {% if turno.saldo > 0 %}text-amber-700{% else %}text-green-700{% endif %}">${{ turno.saldo|currency_ar }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="px-5 py-14 text-center text-gray-400">No hay turnos para esta fecha.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

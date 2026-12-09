@@ -1,0 +1,109 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}StockSys - Turnos{% endblock %}
+{% block section_title %}Turnos{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Turnos</h1>
+      <p class="mt-1 text-sm text-gray-500">{{ total }} turno{{ total|pluralize:"s" }} registrado{{ total|pluralize:"s" }}.</p>
+    </div>
+    <a href="{% url 'turnos:turno_crear' %}" class="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Nuevo turno</a>
+  </div>
+
+  <form method="get" class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <label class="min-w-[200px] flex-1 text-xs font-medium text-gray-500">
+      Cliente, profesional o servicio
+      <input type="text" name="q" value="{{ q }}" placeholder="Ej. Ana, Gómez o limpieza"
+             class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+    </label>
+    <label class="text-xs font-medium text-gray-500">
+      Estado
+      <select name="estado" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+        <option value="">Todos</option>
+        {% for valor, etiqueta in estados %}
+        <option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="text-xs font-medium text-gray-500">
+      Profesional
+      <select name="profesional" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+        <option value="">Todos</option>
+        {% for profesional in profesionales %}
+        <option value="{{ profesional.pk }}" {% if profesional_id == profesional.pk|stringformat:"s" %}selected{% endif %}>{{ profesional }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="text-xs font-medium text-gray-500">
+      Desde
+      <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+    </label>
+    <label class="text-xs font-medium text-gray-500">
+      Hasta
+      <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+    </label>
+    <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Filtrar</button>
+    <a href="{% url 'turnos:turno_lista' %}" class="pb-2 text-sm font-medium text-red-500 hover:text-red-700">Limpiar</a>
+  </form>
+
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Turno</th>
+            <th class="px-5 py-3">Cliente</th>
+            <th class="px-5 py-3">Profesional</th>
+            <th class="px-5 py-3">Servicio</th>
+            <th class="px-5 py-3">Estado</th>
+            <th class="px-5 py-3">Precio</th>
+            <th class="px-5 py-3">Saldo</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for turno in turnos %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3">
+              <a href="{% url 'turnos:turno_detalle' turno.pk %}" class="font-mono font-semibold text-brand-700 hover:underline">#{{ turno.pk }}</a>
+              <p class="mt-0.5 text-xs text-gray-400">{{ turno.fecha_hora_inicio|date:"d/m/Y H:i" }}</p>
+            </td>
+            <td class="px-5 py-3">
+              <p class="font-medium text-gray-900">{{ turno.cliente }}</p>
+              <p class="text-xs text-gray-400">{{ turno.cliente.telefono|default:"" }}</p>
+            </td>
+            <td class="px-5 py-3 text-gray-700">{{ turno.profesional }}</td>
+            <td class="px-5 py-3 text-gray-700">{{ turno.servicio.nombre }}</td>
+            <td class="px-5 py-3">{% include 'turnos/_estado.html' with turno=turno %}</td>
+            <td class="px-5 py-3 font-semibold text-gray-900">${{ turno.precio_acordado|currency_ar }}</td>
+            <td class="px-5 py-3 font-semibold {% if turno.saldo > 0 %}text-amber-700{% else %}text-green-700{% endif %}">${{ turno.saldo|currency_ar }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="px-5 py-14 text-center text-gray-400">No hay turnos con estos filtros.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if turnos.has_other_pages %}
+    <div class="flex items-center justify-between border-t border-gray-200 px-5 py-4 text-sm">
+      {% if turnos.has_previous %}
+      <a href="?q={{ q }}&estado={{ estado }}&profesional={{ profesional_id }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&page={{ turnos.previous_page_number }}" class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">← Anterior</a>
+      {% else %}
+      <span class="text-gray-300">← Anterior</span>
+      {% endif %}
+      <span class="text-gray-500">Página {{ turnos.number }} de {{ turnos.paginator.num_pages }}</span>
+      {% if turnos.has_next %}
+      <a href="?q={{ q }}&estado={{ estado }}&profesional={{ profesional_id }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&page={{ turnos.next_page_number }}" class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">Siguiente →</a>
+      {% else %}
+      <span class="text-gray-300">Siguiente →</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

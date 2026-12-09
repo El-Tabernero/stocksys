@@ -518,6 +518,40 @@ instancia con el mismo código.
 
 ---
 
+### Etapa 3.9 — Módulos por empresa y panel de Turnos
+
+**Objetivo**: que una empresa de turnos vea un panel distinto al de stock y no
+pueda entrar al módulo que no contrató.
+
+**Entregables**
+- `Empresa.usa_inventario` (default `True`) y `Empresa.usa_turnos` (default
+  `False`), editables desde el admin (migración `inventory.0008`).
+- Registro `core/modulos.py` con nombre, descripción, dashboard y prefijos de
+  URL de cada módulo.
+- Middleware que responde 404 si la empresa entra por URL a un módulo apagado.
+- Context processor y sidebar condicional: Stock y Turnos no se mezclan.
+- `/dashboard/` deriva al dashboard del módulo:
+  - solo Stock → dashboard de stock;
+  - solo Turnos → `/turnos/`;
+  - ambos → pantalla para elegir módulo.
+- Panel de Turnos: dashboard con KPIs y agenda del día, agenda por fecha y
+  profesional, listado con filtros, alta de turno, detalle con estados y pagos.
+- 45 tests de turnos (265 en total) y E2E de panel con una empresa solo-turnos.
+
+**Criterios de aceptación**
+- Una empresa solo-turnos no ve Productos, Compras ni Clientes de la tienda.
+- `/productos/` responde 404 para esa empresa, aunque se entre por URL.
+- El dashboard muestra turnos de hoy, ingresos, próximos turnos y ausentes.
+- Se puede crear un turno, confirmarlo y registrar una seña desde el panel.
+- Una empresa solo-stock sigue viendo el dashboard de siempre.
+
+**Pendiente**
+- CRUD de clientes, profesionales, servicios y rubros desde el panel de Turnos
+  (hoy se administran desde el admin de Django o `seed_turnos`).
+- Horarios, ausencias, atenciones y reserva pública.
+
+---
+
 ### Etapa 4 — Escritura / administración (~2-3 días) → **producto completo**
 
 **Objetivo**: el gerente opera desde el celular.
@@ -646,6 +680,7 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 - [x] Etapa 3.6 — Clientes de la tienda: listado y ficha con historial, solo lectura
 - [x] Etapa 3.7 — Publicaciones para redes: story y feed desde el producto, con compartir nativo
 - [x] Etapa 3.8 — Módulo Turnos (MVP): modelos, reglas, admin multi-empresa y pagos
+- [x] Etapa 3.9 — Módulos por empresa: dashboard de Turnos separado del stock
 - [ ] Etapa 4 — escritura, reportes, botones de stock
 - [ ] Etapa 5 — extras cotizados aparte
 - [ ] Deploy backend + CORS + Vercel
@@ -676,3 +711,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 06/12/2026 | La PWA también comparte story/feed desde la ficha del producto (endpoint con token + EsAdmin) |
 | 08/12/2026 | Módulo Turnos MVP: app separada, cliente con número por empresa y admin multi-empresa |
 | 08/12/2026 | Próximo paso de modularidad: módulos habilitados por `Empresa` para mostrar panel de stock y/o turnos |
+| 08/12/2026 | Etapa 3.9: `usa_inventario`/`usa_turnos`, middleware por módulo y panel de Turnos separado |

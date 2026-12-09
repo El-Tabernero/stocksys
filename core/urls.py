@@ -26,6 +26,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('inventory.urls')),
     path('marketing/', include('marketing.urls')),
+    path('turnos/', include('turnos.urls')),
     path(
         'api/mobile/productos/<int:pk>/publicacion/',
         PublicacionImagenMobileView.as_view(),
