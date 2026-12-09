@@ -10,6 +10,7 @@ urlpatterns = [
     path('turnos/', views.turno_lista, name='turno_lista'),
     path('turnos/nuevo/', views.turno_crear, name='turno_crear'),
     path('turnos/<int:pk>/', views.turno_detalle, name='turno_detalle'),
+    path('turnos/<int:pk>/comprobante/', views.turno_comprobante, name='turno_comprobante'),
     path('turnos/<int:pk>/estado/', views.turno_estado, name='turno_estado'),
     path('turnos/<int:pk>/pago/', views.turno_pago, name='turno_pago'),
     path('clientes/', views.cliente_lista, name='cliente_lista'),

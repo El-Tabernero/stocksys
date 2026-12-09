@@ -572,6 +572,58 @@ class ModulosYPanelTests(TurnosBase):
         self.assertEqual(turno.total_pagado, Decimal('5000'))
         self.assertEqual(turno.saldo, Decimal('15000'))
 
+    def test_registrar_pago_monto_con_puntos(self):
+        turno = self.crear_turno_hoy()
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_pago', args=[turno.pk]),
+            {
+                'monto': '5.000',
+                'metodo': Pago.Metodo.EFECTIVO,
+                'concepto': Pago.Concepto.SENIA,
+                'referencia': '',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(turno.total_pagado, Decimal('5000'))
+
+    def test_crear_turno_precio_con_puntos(self):
+        inicio = timezone.localtime() + timedelta(days=5)
+        inicio = inicio.replace(hour=15, minute=0, second=0, microsecond=0)
+
+        respuesta = self.client.post(
+            reverse('turnos:turno_crear'),
+            {
+                'cliente': self.cliente.pk,
+                'profesional': self.profesional.pk,
+                'servicio': self.servicio.pk,
+                'fecha_hora_inicio': inicio.strftime('%Y-%m-%dT%H:%M'),
+                'precio_acordado': '40.000',
+                'observaciones': '',
+            },
+            follow=True,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        turno = Turno.objects.filter(
+            fecha_hora_inicio=inicio,
+        ).first()
+        self.assertEqual(turno.precio_acordado, Decimal('40000'))
+
+    def test_comprobante_pdf(self):
+        turno = self.crear_turno_hoy()
+
+        respuesta = self.client.get(
+            reverse('turnos:turno_comprobante', args=[turno.pk]),
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta['Content-Type'], 'application/pdf')
+        self.assertTrue(respuesta.content.startswith(b'%PDF'))
+        self.assertGreater(len(respuesta.content), 1000)
+        self.assertIn('attachment', respuesta['Content-Disposition'])
+
     def test_invitado_no_entra_a_turnos(self):
         self.client.force_login(self.admin)
         sesion = self.client.session
@@ -741,6 +793,30 @@ class TurnosConfigTests(TurnosBase):
         self.assertEqual(editar.status_code, 302)
         servicio.refresh_from_db()
         self.assertEqual(servicio.duracion_minutos, 60)
+
+    def test_servicio_precio_con_puntos(self):
+        respuesta = self.client.post(
+            reverse('turnos:servicio_crear'),
+            {
+                'rubro': self.rubro.pk,
+                'nombre': 'Servicio con puntos',
+                'descripcion': '',
+                'duracion_minutos': '30',
+                'precio': '18.000',
+                'activo': 'on',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        servicio = Servicio.objects.get(nombre='Servicio con puntos')
+        self.assertEqual(servicio.precio, Decimal('18000'))
+
+    def test_servicio_editar_muestra_precio_formateado(self):
+        respuesta = self.client.get(
+            reverse('turnos:servicio_editar', args=[self.servicio.pk]),
+        )
+
+        self.assertContains(respuesta, '20.000,00')
 
     def test_rubro_crear(self):
         respuesta = self.client.post(

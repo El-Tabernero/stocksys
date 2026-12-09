@@ -1,7 +1,11 @@
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django import forms
 from django.utils import timezone
+
+from inventory.precios import parse_precio
+from inventory.templatetags.formato import currency_ar
 
 from .models import (
     Cliente, Pago, Profesional, ProfesionalServicio, Rubro, Servicio, Turno,
@@ -12,6 +16,28 @@ ESTILO_CAMPO = (
     'text-sm outline-none focus:border-brand-500 '
     'focus:ring-2 focus:ring-brand-500'
 )
+ATRIBUTOS_PRECIO = {
+    'inputmode': 'decimal',
+    'data-formato-precio': '1',
+    'placeholder': '1.250.000 o 1250,50',
+}
+
+
+def _decimal_precio(raw, etiqueta, vacio=None, minimo=None, estricto=False):
+    if raw is None or str(raw).strip() == '':
+        return vacio
+    limpio = parse_precio(raw)
+    try:
+        valor = Decimal(limpio)
+    except (InvalidOperation, TypeError):
+        raise forms.ValidationError(
+            f'{etiqueta} inválido. Ejemplos: 15000, 15.000 o 15.000,50.'
+        )
+    if estricto and valor <= 0:
+        raise forms.ValidationError(f'{etiqueta} debe ser mayor que cero.')
+    if minimo is not None and valor < minimo:
+        raise forms.ValidationError(f'{etiqueta} no puede ser negativo.')
+    return valor
 
 
 def _estilizar(form):
@@ -24,6 +50,12 @@ def _estilizar(form):
 
 
 class TurnoForm(forms.ModelForm):
+    precio_acordado = forms.CharField(
+        required=False,
+        label='Precio acordado',
+        widget=forms.TextInput(attrs=ATRIBUTOS_PRECIO),
+        help_text='Si lo dejás vacío, se usa el precio del servicio.',
+    )
     cliente_nombre = forms.CharField(
         max_length=100, required=False,
         label='Nombre del cliente nuevo',
@@ -83,8 +115,20 @@ class TurnoForm(forms.ModelForm):
             self.initial['fecha_hora_inicio'] = timezone.localtime(
                 timezone.now() + timedelta(days=1),
             ).strftime('%Y-%m-%dT%H:%M')
+        if self.instance.pk and not self.is_bound and self.instance.precio_acordado is not None:
+            self.initial['precio_acordado'] = currency_ar(
+                self.instance.precio_acordado,
+            )
 
         _estilizar(self)
+
+    def clean_precio_acordado(self):
+        return _decimal_precio(
+            self.cleaned_data.get('precio_acordado'),
+            'Precio acordado',
+            vacio=None,
+            minimo=0,
+        )
 
     def clean(self):
         cleaned = super().clean()
@@ -100,6 +144,11 @@ class TurnoForm(forms.ModelForm):
 
 
 class PagoForm(forms.ModelForm):
+    monto = forms.CharField(
+        label='Monto',
+        widget=forms.TextInput(attrs=ATRIBUTOS_PRECIO),
+    )
+
     class Meta:
         model = Pago
         fields = ['monto', 'metodo', 'concepto', 'referencia']
@@ -107,6 +156,13 @@ class PagoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         _estilizar(self)
+
+    def clean_monto(self):
+        return _decimal_precio(
+            self.cleaned_data.get('monto'),
+            'Monto',
+            estricto=True,
+        )
 
 
 class ClienteForm(forms.ModelForm):
@@ -170,6 +226,11 @@ class ProfesionalForm(forms.ModelForm):
 
 
 class ServicioForm(forms.ModelForm):
+    precio = forms.CharField(
+        label='Precio',
+        widget=forms.TextInput(attrs=ATRIBUTOS_PRECIO),
+    )
+
     class Meta:
         model = Servicio
         fields = [
@@ -185,7 +246,15 @@ class ServicioForm(forms.ModelForm):
         self.fields['rubro'].queryset = Rubro.objects.filter(
             empresa=empresa,
         ).order_by('nombre')
+        if self.instance.pk and not self.is_bound and self.instance.precio is not None:
+            self.initial['precio'] = currency_ar(self.instance.precio)
         _estilizar(self)
+
+    def clean_precio(self):
+        raw = self.cleaned_data.get('precio')
+        if raw is None or str(raw).strip() == '':
+            raise forms.ValidationError('Ingresá un precio.')
+        return _decimal_precio(raw, 'Precio', minimo=0)
 
 
 class RubroForm(forms.ModelForm):

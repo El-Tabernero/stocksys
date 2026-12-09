@@ -542,7 +542,12 @@ pueda entrar al módulo que no contrató.
 - Alta rápida de cliente desde el formulario de turno: si la persona llega sin
   estar cargada, se completan nombre, apellido, DNI y teléfono y el cliente se
   crea junto con el turno, en un solo paso.
-- 57 tests de turnos (277 en total) y E2E de panel con una empresa solo-turnos.
+- Comprobante de turno **A5 en PDF**, descargable desde el detalle: empresa,
+  número, estado, creado/emitido, cliente, profesional, servicio, horario de
+  atención, precio, pagado, saldo y observaciones. No es comprobante fiscal.
+- Precios con separador de miles (`1.250.000,50`) en turno, servicio y pago;
+  el servidor los interpreta con el mismo parser que usa stock.
+- 62 tests de turnos (282 en total) y E2E de panel con una empresa solo-turnos.
 
 **Criterios de aceptación**
 - Una empresa solo-turnos no ve Productos, Compras ni Clientes de la tienda.
@@ -553,6 +558,9 @@ pueda entrar al módulo que no contrató.
   al admin de Django; un EMPLEADO no ve esas opciones.
 - Un cliente que llega sin estar cargado se crea en el mismo formulario del
   turno, sin salir de la pantalla.
+- El detalle del turno permite descargar un comprobante PDF A5 con los datos
+  del turno y los importes.
+- Los precios aceptan `40000`, `40.000` o `40.000,50` y se muestran con puntos.
 - Una empresa solo-stock sigue viendo el dashboard de siempre.
 
 **Pendiente**
@@ -724,3 +732,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 09/12/2026 | El ADMIN del cliente gestiona clientes, profesionales, servicios y rubros desde el panel; el admin de Django queda para el dueño del SaaS |
 | 09/12/2026 | Alta rápida de cliente desde el formulario de turno para el flujo de mostrador |
 | 09/12/2026 | Panel con selector de tema y paletas (clásica, rosa/naranja, azul/violeta), guardadas en el navegador |
+| 09/12/2026 | Comprobante de turno en PDF A5 y precios con separador de miles reutilizando el parser de stock |

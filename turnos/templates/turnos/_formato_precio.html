@@ -1,0 +1,19 @@
+<script>
+(function () {
+  function fmt(el) {
+    var pos = el.selectionStart, old = el.value.length;
+    var r = el.value.replace(/[^\d,]/g, '');
+    var p = r.split(',');
+    if (p.length > 2) p = [p[0], p.slice(1).join('')];
+    var int = (p[0].replace(/^0+/, '') || '');
+    var dec = p.length > 1 ? ',' + p[1].substring(0, 2) : '';
+    el.value = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + dec;
+    var d = el.value.length - old;
+    el.setSelectionRange(pos + d, pos + d);
+  }
+  document.querySelectorAll('[data-formato-precio]').forEach(function (el) {
+    el.addEventListener('input', function () { fmt(this); });
+    if (el.value) fmt(el);
+  });
+})();
+</script>

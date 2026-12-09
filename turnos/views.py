@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -24,6 +24,7 @@ from .forms import (
     TurnoForm,
 )
 from .models import Cliente, Pago, Profesional, Rubro, Servicio, Turno
+from .pdf import generar_comprobante
 
 
 def requiere_staff(view):
@@ -214,6 +215,29 @@ def turno_detalle(request, pk):
         'acciones': acciones,
         'form_pago': PagoForm(),
     })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_staff
+def turno_comprobante(request, pk):
+    empresa = _empresa(request)
+    turno = get_object_or_404(
+        Turno.objects.select_related(
+            'empresa', 'cliente', 'profesional', 'servicio',
+        ),
+        pk=pk,
+        empresa=empresa,
+    )
+    pdf = generar_comprobante(turno)
+    respuesta = HttpResponse(
+        pdf.getvalue(), content_type='application/pdf',
+    )
+    respuesta['Content-Disposition'] = (
+        f'attachment; filename="comprobante-turno-{turno.pk}.pdf"'
+    )
+    respuesta['Cache-Control'] = 'no-store'
+    return respuesta
 
 
 @login_required(login_url='login')

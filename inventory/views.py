@@ -22,6 +22,7 @@ from .models import (
 )
 from .decorators import requiere_admin
 from . import ordenes as reglas_compras
+from .precios import parse_precio
 from core.modulos import MODULOS, modulos_empresa
 
 
@@ -43,24 +44,6 @@ class ProductoArchivoForm(forms.Form):
             'class': 'text-sm text-gray-600 file:mr-3 file:px-3 file:py-2 file:border-0 file:rounded-lg file:bg-gray-100 file:text-gray-700 file:font-medium file:cursor-pointer hover:file:bg-gray-200',
         }),
     )
-
-
-def parse_precio(raw):
-    """Convierte formatos argentinos ($ 1.250.000,50) a Decimal-compatible."""
-    s = str(raw or '').strip().replace('$', '').replace(' ', '')
-    if not s:
-        return None
-    if ',' in s and '.' in s:
-        s = s.replace('.', '').replace(',', '.')
-    elif ',' in s:
-        s = s.replace(',', '.')
-    elif s.count('.') > 1:
-        s = s.replace('.', '')
-    else:
-        partes = s.split('.')
-        if len(partes) == 2 and len(partes[1]) == 3:
-            s = s.replace('.', '')
-    return s
 
 
 def _precio_o_error(request, raw, etiqueta):
