@@ -3,7 +3,24 @@ from datetime import timedelta
 from django import forms
 from django.utils import timezone
 
-from .models import Cliente, Pago, Profesional, Servicio, Turno
+from .models import (
+    Cliente, Pago, Profesional, ProfesionalServicio, Rubro, Servicio, Turno,
+)
+
+ESTILO_CAMPO = (
+    'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 '
+    'text-sm outline-none focus:border-brand-500 '
+    'focus:ring-2 focus:ring-brand-500'
+)
+
+
+def _estilizar(form):
+    for campo in form.fields.values():
+        if isinstance(
+            campo.widget, (forms.CheckboxInput, forms.CheckboxSelectMultiple),
+        ):
+            continue
+        campo.widget.attrs.setdefault('class', ESTILO_CAMPO)
 
 
 class TurnoForm(forms.ModelForm):
@@ -48,13 +65,7 @@ class TurnoForm(forms.ModelForm):
                 timezone.now() + timedelta(days=1),
             ).strftime('%Y-%m-%dT%H:%M')
 
-        for campo in self.fields.values():
-            campo.widget.attrs.setdefault(
-                'class',
-                'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 '
-                'text-sm outline-none focus:border-brand-500 '
-                'focus:ring-2 focus:ring-brand-500',
-            )
+        _estilizar(self)
 
 
 class PagoForm(forms.ModelForm):
@@ -64,10 +75,96 @@ class PagoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
-            campo.widget.attrs.setdefault(
-                'class',
-                'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 '
-                'text-sm outline-none focus:border-brand-500 '
-                'focus:ring-2 focus:ring-brand-500',
+        _estilizar(self)
+
+
+class ClienteForm(forms.ModelForm):
+    class Meta:
+        model = Cliente
+        fields = [
+            'nombre', 'apellido', 'dni', 'telefono', 'email',
+            'fecha_nacimiento', 'observaciones',
+        ]
+        widgets = {
+            'fecha_nacimiento': forms.DateInput(attrs={'type': 'date'}),
+            'observaciones': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, empresa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa = empresa
+        self.instance.empresa = empresa
+        _estilizar(self)
+
+
+class ProfesionalForm(forms.ModelForm):
+    servicios = forms.ModelMultipleChoiceField(
+        queryset=Servicio.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label='Servicios que puede realizar',
+    )
+
+    class Meta:
+        model = Profesional
+        fields = ['nombre', 'apellido', 'dni', 'telefono', 'email', 'activo']
+
+    def __init__(self, *args, empresa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa = empresa
+        self.instance.empresa = empresa
+        self.fields['servicios'].queryset = Servicio.objects.filter(
+            empresa=empresa, activo=True,
+        ).order_by('nombre')
+        if self.instance.pk:
+            self.fields['servicios'].initial = list(
+                self.instance.servicios.values_list('pk', flat=True),
             )
+        _estilizar(self)
+
+    def guardar(self):
+        profesional = super().save(commit=False)
+        profesional.empresa = self.empresa
+        profesional.save()
+
+        seleccionados = self.cleaned_data.get('servicios') or []
+        ProfesionalServicio.objects.filter(
+            profesional=profesional,
+        ).exclude(servicio__in=seleccionados).delete()
+        for servicio in seleccionados:
+            ProfesionalServicio.objects.get_or_create(
+                profesional=profesional, servicio=servicio,
+            )
+        return profesional
+
+
+class ServicioForm(forms.ModelForm):
+    class Meta:
+        model = Servicio
+        fields = [
+            'rubro', 'nombre', 'descripcion', 'duracion_minutos', 'precio',
+            'activo',
+        ]
+        widgets = {'descripcion': forms.Textarea(attrs={'rows': 3})}
+
+    def __init__(self, *args, empresa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa = empresa
+        self.instance.empresa = empresa
+        self.fields['rubro'].queryset = Rubro.objects.filter(
+            empresa=empresa,
+        ).order_by('nombre')
+        _estilizar(self)
+
+
+class RubroForm(forms.ModelForm):
+    class Meta:
+        model = Rubro
+        fields = ['nombre', 'descripcion', 'activo']
+        widgets = {'descripcion': forms.Textarea(attrs={'rows': 3})}
+
+    def __init__(self, *args, empresa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.empresa = empresa
+        self.instance.empresa = empresa
+        _estilizar(self)

@@ -12,7 +12,15 @@
 
   {% if not hay_datos %}
   <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-    Faltan clientes, profesionales o servicios cargados. El administrador tiene que crearlos antes de reservar un turno.
+    <p>Faltan datos para reservar. Necesitás al menos un cliente, un profesional y un servicio.</p>
+    {% if es_admin %}
+    <div class="mt-2 flex flex-wrap gap-3 text-xs font-semibold">
+      <a href="{% url 'turnos:cliente_crear' %}" class="underline underline-offset-2">Crear cliente</a>
+      <a href="{% url 'turnos:profesional_crear' %}" class="underline underline-offset-2">Crear profesional</a>
+      <a href="{% url 'turnos:servicio_crear' %}" class="underline underline-offset-2">Crear servicio</a>
+      <a href="{% url 'turnos:rubro_crear' %}" class="underline underline-offset-2">Crear rubro</a>
+    </div>
+    {% endif %}
   </div>
   {% endif %}
 

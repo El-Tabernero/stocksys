@@ -1,0 +1,77 @@
+{% extends "inventory/base.html" %}
+{% load formato %}
+
+{% block title %}StockSys - Clientes{% endblock %}
+{% block section_title %}Clientes{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Clientes</h1>
+      <p class="mt-1 text-sm text-gray-500">{{ total }} cliente{{ total|pluralize:"s" }} de turnos.</p>
+    </div>
+    <a href="{% url 'turnos:cliente_crear' %}" class="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Nuevo cliente</a>
+  </div>
+
+  <form method="get" class="mb-5 flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <label class="min-w-[240px] flex-1 text-xs font-medium text-gray-500">
+      Nombre, apellido, DNI, teléfono o número
+      <input type="text" name="q" value="{{ q }}" placeholder="Ej. Ana, 40111222 o 01"
+             class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500">
+    </label>
+    <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Buscar</button>
+    <a href="{% url 'turnos:cliente_lista' %}" class="pb-2 text-sm font-medium text-red-500 hover:text-red-700">Limpiar</a>
+  </form>
+
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Código</th>
+            <th class="px-5 py-3">Cliente</th>
+            <th class="px-5 py-3">DNI</th>
+            <th class="px-5 py-3">Teléfono</th>
+            <th class="px-5 py-3">Email</th>
+            <th class="px-5 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for cliente in clientes %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3 font-mono font-semibold text-gray-700">{{ cliente.codigo }}</td>
+            <td class="px-5 py-3 font-medium text-gray-900">{{ cliente.apellido }}, {{ cliente.nombre }}</td>
+            <td class="px-5 py-3 text-gray-600">{{ cliente.dni|default:"—" }}</td>
+            <td class="px-5 py-3 text-gray-600">{{ cliente.telefono|default:"—" }}</td>
+            <td class="px-5 py-3 text-gray-600">{{ cliente.email|default:"—" }}</td>
+            <td class="px-5 py-3 text-right">
+              <a href="{% url 'turnos:cliente_editar' cliente.pk %}" class="text-sm font-medium text-brand-600 hover:text-brand-700">Editar</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="px-5 py-14 text-center text-gray-400">No hay clientes con estos filtros.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if clientes.has_other_pages %}
+    <div class="flex items-center justify-between border-t border-gray-200 px-5 py-4 text-sm">
+      {% if clientes.has_previous %}
+      <a href="?q={{ q }}&page={{ clientes.previous_page_number }}" class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">← Anterior</a>
+      {% else %}
+      <span class="text-gray-300">← Anterior</span>
+      {% endif %}
+      <span class="text-gray-500">Página {{ clientes.number }} de {{ clientes.paginator.num_pages }}</span>
+      {% if clientes.has_next %}
+      <a href="?q={{ q }}&page={{ clientes.next_page_number }}" class="rounded-lg border border-gray-200 px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-100">Siguiente →</a>
+      {% else %}
+      <span class="text-gray-300">Siguiente →</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

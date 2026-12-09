@@ -1,0 +1,10 @@
+{% extends 'turnos/_form_base.html' %}
+
+{% block aviso %}
+{% if not hay_rubros %}
+<div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+  No hay rubros cargados. Creá uno antes de agregar servicios.
+  <a href="{% url 'turnos:rubro_crear' %}" class="font-semibold underline underline-offset-2">Crear rubro</a>.
+</div>
+{% endif %}
+{% endblock %}

@@ -536,19 +536,23 @@ pueda entrar al módulo que no contrató.
   - ambos → pantalla para elegir módulo.
 - Panel de Turnos: dashboard con KPIs y agenda del día, agenda por fecha y
   profesional, listado con filtros, alta de turno, detalle con estados y pagos.
-- 45 tests de turnos (265 en total) y E2E de panel con una empresa solo-turnos.
+- CRUD de clientes, profesionales (con servicios habilitados), servicios y
+  rubros desde el panel, solo para ADMIN. El admin de Django queda para el
+  dueño del SaaS (empresas y onboarding), no para el cliente.
+- 54 tests de turnos (274 en total) y E2E de panel con una empresa solo-turnos.
 
 **Criterios de aceptación**
 - Una empresa solo-turnos no ve Productos, Compras ni Clientes de la tienda.
 - `/productos/` responde 404 para esa empresa, aunque se entre por URL.
 - El dashboard muestra turnos de hoy, ingresos, próximos turnos y ausentes.
 - Se puede crear un turno, confirmarlo y registrar una seña desde el panel.
+- Un ADMIN puede crear clientes, profesionales, servicios y rubros sin entrar
+  al admin de Django; un EMPLEADO no ve esas opciones.
 - Una empresa solo-stock sigue viendo el dashboard de siempre.
 
 **Pendiente**
-- CRUD de clientes, profesionales, servicios y rubros desde el panel de Turnos
-  (hoy se administran desde el admin de Django o `seed_turnos`).
 - Horarios, ausencias, atenciones y reserva pública.
+- PWA de Turnos para profesionales.
 
 ---
 
@@ -712,3 +716,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 08/12/2026 | Módulo Turnos MVP: app separada, cliente con número por empresa y admin multi-empresa |
 | 08/12/2026 | Próximo paso de modularidad: módulos habilitados por `Empresa` para mostrar panel de stock y/o turnos |
 | 08/12/2026 | Etapa 3.9: `usa_inventario`/`usa_turnos`, middleware por módulo y panel de Turnos separado |
+| 09/12/2026 | El ADMIN del cliente gestiona clientes, profesionales, servicios y rubros desde el panel; el admin de Django queda para el dueño del SaaS |

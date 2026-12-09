@@ -1,0 +1,62 @@
+{% extends "inventory/base.html" %}
+
+{% block title %}StockSys - Profesionales{% endblock %}
+{% block section_title %}Profesionales{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold">Profesionales</h1>
+      <p class="mt-1 text-sm text-gray-500">Personas que atienden los turnos.</p>
+    </div>
+    <a href="{% url 'turnos:profesional_crear' %}" class="rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700">Nuevo profesional</a>
+  </div>
+
+  <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="bg-gray-50 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+            <th class="px-5 py-3">Profesional</th>
+            <th class="px-5 py-3">DNI</th>
+            <th class="px-5 py-3">Teléfono</th>
+            <th class="px-5 py-3">Servicios</th>
+            <th class="px-5 py-3">Estado</th>
+            <th class="px-5 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          {% for profesional in profesionales %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-5 py-3 font-medium text-gray-900">{{ profesional }}</td>
+            <td class="px-5 py-3 text-gray-600">{{ profesional.dni|default:"—" }}</td>
+            <td class="px-5 py-3 text-gray-600">{{ profesional.telefono|default:"—" }}</td>
+            <td class="px-5 py-3 text-gray-600">
+              {% for servicio in profesional.servicios.all %}
+                {{ servicio.nombre }}{% if not forloop.last %}, {% endif %}
+              {% empty %}
+                <span class="text-gray-300">—</span>
+              {% endfor %}
+            </td>
+            <td class="px-5 py-3">
+              {% if profesional.activo %}
+              <span class="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">Activo</span>
+              {% else %}
+              <span class="rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-medium text-gray-700">Inactivo</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3 text-right">
+              <a href="{% url 'turnos:profesional_editar' profesional.pk %}" class="text-sm font-medium text-brand-600 hover:text-brand-700">Editar</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="px-5 py-14 text-center text-gray-400">No hay profesionales cargados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

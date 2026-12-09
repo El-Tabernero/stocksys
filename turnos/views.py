@@ -7,7 +7,7 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -15,11 +15,14 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from core.modulos import requiere_modulo
-from inventory.decorators import es_invitado
+from inventory.decorators import es_invitado, requiere_admin
 
 from . import reglas
-from .forms import PagoForm, TurnoForm
-from .models import Cliente, Pago, Profesional, Servicio, Turno
+from .forms import (
+    ClienteForm, PagoForm, ProfesionalForm, RubroForm, ServicioForm,
+    TurnoForm,
+)
+from .models import Cliente, Pago, Profesional, Rubro, Servicio, Turno
 
 
 def requiere_staff(view):
@@ -273,3 +276,242 @@ def turno_pago(request, pk):
     else:
         messages.error(request, 'Revisá los datos del pago.')
     return redirect('turnos:turno_detalle', pk=turno.pk)
+
+
+# ---------------------------------------------------------------------------
+# Configuración: clientes, profesionales, servicios y rubros
+# ---------------------------------------------------------------------------
+
+def _guardar_formulario(request, form, mensaje, url_lista):
+    if request.method == 'POST' and form.is_valid():
+        if hasattr(form, 'guardar'):
+            form.guardar()
+        else:
+            form.save()
+        messages.success(request, mensaje)
+        return redirect(url_lista)
+    return None
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def cliente_lista(request):
+    empresa = _empresa(request)
+    q = request.GET.get('q', '').strip()
+    clientes = Cliente.objects.filter(empresa=empresa).order_by(
+        'apellido', 'nombre',
+    )
+    if q:
+        filtro = (
+            Q(nombre__icontains=q)
+            | Q(apellido__icontains=q)
+            | Q(dni__icontains=q)
+            | Q(telefono__icontains=q)
+        )
+        if q.isdigit():
+            filtro |= Q(numero=int(q))
+        clientes = clientes.filter(filtro)
+
+    paginator = Paginator(clientes, 20)
+    pagina = paginator.get_page(request.GET.get('page'))
+    return render(request, 'turnos/cliente_lista.html', {
+        'clientes': pagina,
+        'total': paginator.count,
+        'q': q,
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def cliente_crear(request):
+    empresa = _empresa(request)
+    form = ClienteForm(request.POST or None, empresa=empresa)
+    respuesta = _guardar_formulario(
+        request, form, 'Cliente creado correctamente.', 'turnos:cliente_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/cliente_form.html', {
+        'form': form,
+        'titulo': 'Nuevo cliente',
+        'cancel_url': 'turnos:cliente_lista',
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def cliente_editar(request, pk):
+    empresa = _empresa(request)
+    cliente = get_object_or_404(Cliente, pk=pk, empresa=empresa)
+    form = ClienteForm(
+        request.POST or None, instance=cliente, empresa=empresa,
+    )
+    respuesta = _guardar_formulario(
+        request, form, 'Cliente actualizado.', 'turnos:cliente_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/cliente_form.html', {
+        'form': form,
+        'titulo': f'Editar cliente {cliente.codigo}',
+        'cancel_url': 'turnos:cliente_lista',
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def profesional_lista(request):
+    empresa = _empresa(request)
+    profesionales = Profesional.objects.filter(
+        empresa=empresa,
+    ).prefetch_related('servicios').order_by('apellido', 'nombre')
+    return render(request, 'turnos/profesional_lista.html', {
+        'profesionales': profesionales,
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def profesional_crear(request):
+    empresa = _empresa(request)
+    form = ProfesionalForm(request.POST or None, empresa=empresa)
+    respuesta = _guardar_formulario(
+        request, form, 'Profesional creado.',
+        'turnos:profesional_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/profesional_form.html', {
+        'form': form,
+        'titulo': 'Nuevo profesional',
+        'cancel_url': 'turnos:profesional_lista',
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def profesional_editar(request, pk):
+    empresa = _empresa(request)
+    profesional = get_object_or_404(Profesional, pk=pk, empresa=empresa)
+    form = ProfesionalForm(
+        request.POST or None, instance=profesional, empresa=empresa,
+    )
+    respuesta = _guardar_formulario(
+        request, form, 'Profesional actualizado.',
+        'turnos:profesional_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/profesional_form.html', {
+        'form': form,
+        'titulo': f'Editar {profesional}',
+        'cancel_url': 'turnos:profesional_lista',
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def servicio_lista(request):
+    empresa = _empresa(request)
+    servicios = Servicio.objects.filter(
+        empresa=empresa,
+    ).select_related('rubro').order_by('rubro__nombre', 'nombre')
+    return render(request, 'turnos/servicio_lista.html', {
+        'servicios': servicios,
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def servicio_crear(request):
+    empresa = _empresa(request)
+    form = ServicioForm(request.POST or None, empresa=empresa)
+    respuesta = _guardar_formulario(
+        request, form, 'Servicio creado.', 'turnos:servicio_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/servicio_form.html', {
+        'form': form,
+        'titulo': 'Nuevo servicio',
+        'cancel_url': 'turnos:servicio_lista',
+        'hay_rubros': form.fields['rubro'].queryset.exists(),
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def servicio_editar(request, pk):
+    empresa = _empresa(request)
+    servicio = get_object_or_404(Servicio, pk=pk, empresa=empresa)
+    form = ServicioForm(
+        request.POST or None, instance=servicio, empresa=empresa,
+    )
+    respuesta = _guardar_formulario(
+        request, form, 'Servicio actualizado.', 'turnos:servicio_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/servicio_form.html', {
+        'form': form,
+        'titulo': f'Editar {servicio.nombre}',
+        'cancel_url': 'turnos:servicio_lista',
+        'hay_rubros': form.fields['rubro'].queryset.exists(),
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def rubro_lista(request):
+    empresa = _empresa(request)
+    rubros = Rubro.objects.filter(empresa=empresa).annotate(
+        servicios_count=Count('servicios'),
+    ).order_by('nombre')
+    return render(request, 'turnos/rubro_lista.html', {'rubros': rubros})
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def rubro_crear(request):
+    empresa = _empresa(request)
+    form = RubroForm(request.POST or None, empresa=empresa)
+    respuesta = _guardar_formulario(
+        request, form, 'Rubro creado.', 'turnos:rubro_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/rubro_form.html', {
+        'form': form,
+        'titulo': 'Nuevo rubro',
+        'cancel_url': 'turnos:rubro_lista',
+    })
+
+
+@login_required(login_url='login')
+@requiere_modulo('turnos')
+@requiere_admin
+def rubro_editar(request, pk):
+    empresa = _empresa(request)
+    rubro = get_object_or_404(Rubro, pk=pk, empresa=empresa)
+    form = RubroForm(request.POST or None, instance=rubro, empresa=empresa)
+    respuesta = _guardar_formulario(
+        request, form, 'Rubro actualizado.', 'turnos:rubro_lista',
+    )
+    if respuesta:
+        return respuesta
+    return render(request, 'turnos/rubro_form.html', {
+        'form': form,
+        'titulo': f'Editar {rubro.nombre}',
+        'cancel_url': 'turnos:rubro_lista',
+    })

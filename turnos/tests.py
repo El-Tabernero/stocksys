@@ -548,3 +548,168 @@ class ModuloStockSoloTests(TurnosBase):
         respuesta = self.client.get(reverse('dashboard'))
 
         self.assertEqual(respuesta.status_code, 200)
+
+
+class TurnosConfigTests(TurnosBase):
+    def setUp(self):
+        super().setUp()
+        self.empresa.usa_inventario = False
+        self.empresa.usa_turnos = True
+        self.empresa.save()
+        self.client.force_login(self.admin)
+
+    def test_clientes_lista_y_crear(self):
+        lista = self.client.get(reverse('turnos:cliente_lista'))
+        self.assertContains(lista, 'Pérez')
+
+        respuesta = self.client.post(
+            reverse('turnos:cliente_crear'),
+            {
+                'nombre': 'Nuevo',
+                'apellido': 'Cliente',
+                'dni': '40111999',
+                'telefono': '1145559999',
+                'email': 'nuevo@example.com',
+                'fecha_nacimiento': '1990-01-01',
+                'observaciones': '',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        nuevo = Cliente.objects.get(nombre='Nuevo')
+        self.assertEqual(nuevo.empresa, self.empresa)
+        self.assertEqual(nuevo.numero, 2)
+
+    def test_cliente_editar(self):
+        respuesta = self.client.post(
+            reverse('turnos:cliente_editar', args=[self.cliente.pk]),
+            {
+                'nombre': 'Ana',
+                'apellido': 'Pérez',
+                'dni': self.cliente.dni,
+                'telefono': '1140000000',
+                'email': 'ana@example.com',
+                'fecha_nacimiento': '',
+                'observaciones': 'Actualizado',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.cliente.refresh_from_db()
+        self.assertEqual(self.cliente.telefono, '1140000000')
+
+    def test_profesional_crear_con_servicios(self):
+        respuesta = self.client.post(
+            reverse('turnos:profesional_crear'),
+            {
+                'nombre': 'Nuevo',
+                'apellido': 'Profesional',
+                'dni': '30111999',
+                'telefono': '',
+                'email': '',
+                'activo': 'on',
+                'servicios': [self.servicio.pk],
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        nuevo = Profesional.objects.get(dni='30111999')
+        self.assertTrue(
+            ProfesionalServicio.objects.filter(
+                profesional=nuevo, servicio=self.servicio,
+            ).exists()
+        )
+
+    def test_profesional_editar_quita_servicios(self):
+        respuesta = self.client.post(
+            reverse('turnos:profesional_editar', args=[self.profesional.pk]),
+            {
+                'nombre': 'María',
+                'apellido': 'Gómez',
+                'dni': self.profesional.dni,
+                'telefono': '',
+                'email': '',
+                'activo': 'on',
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertFalse(
+            ProfesionalServicio.objects.filter(
+                profesional=self.profesional,
+            ).exists()
+        )
+
+    def test_servicio_crear_y_editar(self):
+        crear = self.client.post(
+            reverse('turnos:servicio_crear'),
+            {
+                'rubro': self.rubro.pk,
+                'nombre': 'Nuevo servicio',
+                'descripcion': '',
+                'duracion_minutos': '45',
+                'precio': '15000',
+                'activo': 'on',
+            },
+        )
+        self.assertEqual(crear.status_code, 302)
+        servicio = Servicio.objects.get(nombre='Nuevo servicio')
+        self.assertEqual(servicio.empresa, self.empresa)
+
+        editar = self.client.post(
+            reverse('turnos:servicio_editar', args=[servicio.pk]),
+            {
+                'rubro': self.rubro.pk,
+                'nombre': 'Nuevo servicio',
+                'descripcion': '',
+                'duracion_minutos': '60',
+                'precio': '18000',
+                'activo': 'on',
+            },
+        )
+        self.assertEqual(editar.status_code, 302)
+        servicio.refresh_from_db()
+        self.assertEqual(servicio.duracion_minutos, 60)
+
+    def test_rubro_crear(self):
+        respuesta = self.client.post(
+            reverse('turnos:rubro_crear'),
+            {'nombre': 'Nuevo rubro', 'descripcion': '', 'activo': 'on'},
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(
+            Rubro.objects.filter(
+                empresa=self.empresa, nombre='Nuevo rubro',
+            ).exists()
+        )
+
+    def test_empleado_no_entra_a_configuracion(self):
+        empleado = User.objects.create_user(
+            'empleado_turnos', password=self.password,
+        )
+        PerfilUsuario.objects.create(
+            user=empleado, empresa=self.empresa,
+            rol=PerfilUsuario.Rol.EMPLEADO,
+        )
+        self.client.force_login(empleado)
+
+        respuesta = self.client.get(reverse('turnos:cliente_lista'))
+
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn(reverse('dashboard'), respuesta.url)
+
+    def test_no_se_puede_editar_cliente_de_otra_empresa(self):
+        respuesta = self.client.get(
+            reverse('turnos:cliente_editar', args=[self.cliente_b.pk]),
+        )
+
+        self.assertEqual(respuesta.status_code, 404)
+
+    def test_sidebar_admin_muestra_configuracion(self):
+        respuesta = self.client.get(reverse('turnos:dashboard'))
+
+        self.assertContains(respuesta, 'Clientes')
+        self.assertContains(respuesta, 'Profesionales')
+        self.assertContains(respuesta, 'Servicios')
+        self.assertContains(respuesta, 'Rubros')

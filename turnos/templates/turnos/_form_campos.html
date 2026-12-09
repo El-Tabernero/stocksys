@@ -1,0 +1,14 @@
+{% for field in form %}
+<div class="{% if field.name == 'observaciones' or field.name == 'servicios' or field.name == 'descripcion' %}sm:col-span-2{% endif %}">
+  <label for="{{ field.id_for_label }}" class="text-xs font-medium text-gray-500">{{ field.label }}</label>
+  {% if field.name == 'servicios' %}
+  <div class="mt-2 rounded-lg border border-gray-200 p-3 text-sm">
+    {{ field }}
+  </div>
+  {% else %}
+  {{ field }}
+  {% endif %}
+  {% if field.help_text %}<p class="mt-1 text-[11px] text-gray-400">{{ field.help_text }}</p>{% endif %}
+  {% for error in field.errors %}<p class="mt-1 text-xs font-medium text-red-600">{{ error }}</p>{% endfor %}
+</div>
+{% endfor %}
