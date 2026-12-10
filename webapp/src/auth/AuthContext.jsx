@@ -59,7 +59,17 @@ export function AuthProvider({ children }) {
         setUsuario(datos)
         localStorage.setItem(USER_KEY, JSON.stringify(datos))
       })
-      .catch(() => {})
+      .catch(() => {
+        if (cancelado) return
+        // Sesiones guardadas antes de los módulos: asumimos inventario para
+        // no dejar la app bloqueada si /me/ no responde.
+        setUsuario((actual) => {
+          if (!actual || Array.isArray(actual.modulos)) return actual
+          const conModulos = { ...actual, modulos: ['inventario'] }
+          localStorage.setItem(USER_KEY, JSON.stringify(conModulos))
+          return conModulos
+        })
+      })
 
     return () => {
       cancelado = true
@@ -94,7 +104,10 @@ export function AuthProvider({ children }) {
     () => ({
       token,
       usuario,
+      modulos: Array.isArray(usuario?.modulos) ? usuario.modulos : null,
       esAdmin: usuario?.rol === 'ADMIN' && !usuario?.es_invitado,
+      tieneModulo: (codigo) =>
+        Array.isArray(usuario?.modulos) && usuario.modulos.includes(codigo),
       login,
       loginInvitado,
       cerrarSesion,

@@ -49,7 +49,7 @@ export default function Login() {
         <div className="login__marca">
           <img className="login__logo" src="/icons/icon.svg" alt="" />
           <h1 className="login__titulo">StockSys</h1>
-          <p className="login__bajada">Tu stock, en el bolsillo.</p>
+          <p className="login__bajada">Tu negocio, en el bolsillo.</p>
         </div>
 
         <form className="tarjeta login__tarjeta" onSubmit={enviar}>

@@ -26,6 +26,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.modulos import modulos_empresa
+
 from .charts import barras_categoria, donut_estados, serie_movimientos
 from .models import (
     Atributo, Categoria, GuestKey, MovimientoStock, OpcionAtributo,
@@ -62,6 +64,7 @@ def _datos_usuario(user):
         'rol': rol,
         'empresa': empresa.nombre if empresa else None,
         'empresa_id': empresa.pk if empresa else None,
+        'modulos': modulos_empresa(empresa),
         'es_invitado': invitado,
     }
 

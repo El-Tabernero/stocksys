@@ -21,6 +21,10 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 
 from marketing.api import PublicacionImagenMobileView
+from turnos.api import (
+    TurnoDetalleView, TurnosClientesView, TurnosDashboardView,
+    TurnosListView, TurnosProfesionalesView,
+)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -31,6 +35,31 @@ urlpatterns = [
         'api/mobile/productos/<int:pk>/publicacion/',
         PublicacionImagenMobileView.as_view(),
         name='mobile_publicacion_imagen',
+    ),
+    path(
+        'api/mobile/turnos/dashboard/',
+        TurnosDashboardView.as_view(),
+        name='mobile_turnos_dashboard',
+    ),
+    path(
+        'api/mobile/turnos/clientes/',
+        TurnosClientesView.as_view(),
+        name='mobile_turnos_clientes',
+    ),
+    path(
+        'api/mobile/turnos/profesionales/',
+        TurnosProfesionalesView.as_view(),
+        name='mobile_turnos_profesionales',
+    ),
+    path(
+        'api/mobile/turnos/',
+        TurnosListView.as_view(),
+        name='mobile_turnos',
+    ),
+    path(
+        'api/mobile/turnos/<int:pk>/',
+        TurnoDetalleView.as_view(),
+        name='mobile_turno_detalle',
     ),
 ]
 

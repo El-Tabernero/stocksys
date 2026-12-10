@@ -23,6 +23,54 @@ export function fechaCorta(iso) {
   return `${dia} ${hora}`
 }
 
+export function horaCorta(iso) {
+  if (!iso) return ''
+  const fecha = new Date(iso)
+  if (Number.isNaN(fecha.getTime())) return ''
+  return fecha.toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}
+
+export function fechaDia(iso) {
+  const fecha = parseFecha(iso)
+  if (!fecha) return ''
+  return fecha.toLocaleDateString('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+}
+
+export function fechaHoraLarga(iso) {
+  const fecha = parseFecha(iso)
+  if (!fecha) return ''
+  return fecha.toLocaleDateString('es-AR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+}
+
+function parseFecha(iso) {
+  if (!iso) return null
+  // Las fechas sin hora (YYYY-MM-DD) se interpretan en horario local, no UTC.
+  const texto = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso
+  const fecha = new Date(texto)
+  return Number.isNaN(fecha.getTime()) ? null : fecha
+}
+
+/** Fecha local en formato YYYY-MM-DD (sin pasar por UTC). */
+export function fechaISOlocal(fecha = new Date()) {
+  const anio = fecha.getFullYear()
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0')
+  const dia = String(fecha.getDate()).padStart(2, '0')
+  return `${anio}-${mes}-${dia}`
+}
+
 export function cantidadConSigno(tipo, cantidad) {
   if (tipo === 'IN') return `+${cantidad}`
   if (tipo === 'OUT') return `−${cantidad}`
@@ -46,6 +94,15 @@ export const ESTADO_COMPRA = {
   PAGADA: { texto: 'Pagada', tono: 'neutro' },
   ENVIADA: { texto: 'Enviada', tono: 'verde' },
   CANCELADA: { texto: 'Cancelada', tono: 'rojo' },
+}
+
+export const ESTADO_TURNO = {
+  PENDIENTE: { texto: 'Pendiente', tono: 'ambar' },
+  CONFIRMADO: { texto: 'Confirmado', tono: 'verde' },
+  EN_CURSO: { texto: 'En curso', tono: 'verde' },
+  COMPLETADO: { texto: 'Completado', tono: 'neutro' },
+  CANCELADO: { texto: 'Cancelado', tono: 'rojo' },
+  AUSENTE: { texto: 'Ausente', tono: 'rojo' },
 }
 
 export function rolLegible(usuario) {

@@ -56,6 +56,24 @@ export function IconoEtiquetas(props) {
   )
 }
 
+export function IconoCalendario(props) {
+  return (
+    <Base {...props}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M8 3v4M16 3v4M3 10h18" />
+    </Base>
+  )
+}
+
+export function IconoReloj(props) {
+  return (
+    <Base {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </Base>
+  )
+}
+
 export function IconoUsuario(props) {
   return (
     <Base {...props}>

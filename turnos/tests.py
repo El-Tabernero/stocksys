@@ -8,6 +8,8 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
 
 from inventory.models import Empresa, PerfilUsuario
 
@@ -860,3 +862,158 @@ class TurnosConfigTests(TurnosBase):
         self.assertContains(respuesta, 'Profesionales')
         self.assertContains(respuesta, 'Servicios')
         self.assertContains(respuesta, 'Rubros')
+
+@override_settings(
+    DEBUG=True,
+    SECURE_SSL_REDIRECT=False,
+    SESSION_COOKIE_SECURE=False,
+    CSRF_COOKIE_SECURE=False,
+)
+class TurnosApiMobileTests(TurnosBase):
+    """API móvil de turnos: módulos, dashboard, listado y detalle (lectura)."""
+
+    def setUp(self):
+        super().setUp()
+        self.empresa.usa_turnos = True
+        self.empresa.usa_inventario = False
+        self.empresa.save(update_fields=['usa_turnos', 'usa_inventario'])
+        self.admin_b = User.objects.create_user(
+            'admin_b_turnos', password=self.password,
+        )
+        PerfilUsuario.objects.create(
+            user=self.admin_b, empresa=self.empresa_b,
+            rol=PerfilUsuario.Rol.ADMIN,
+        )
+        self.api = APIClient()
+
+    def api_de(self, user):
+        token, _ = Token.objects.get_or_create(user=user)
+        self.api.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        return self.api
+
+    def turno_de_hoy(self, **kwargs):
+        inicio = timezone.localtime().replace(
+            hour=10, minute=0, second=0, microsecond=0,
+        )
+        return self.crear_turno(inicio=inicio, **kwargs)
+
+    def test_me_devuelve_solo_el_modulo_turnos(self):
+        respuesta = self.api_de(self.admin).get(reverse('mobile_me'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data['modulos'], ['turnos'])
+
+    def test_dashboard_resume_los_turnos_de_hoy(self):
+        turno = self.turno_de_hoy()
+        self.crear_pago(turno, '5000')
+        self.crear_turno(
+            inicio=timezone.localtime().replace(
+                hour=11, minute=0, second=0, microsecond=0,
+            ),
+            estado=Turno.Estado.CONFIRMADO,
+        )
+
+        respuesta = self.api_de(self.admin).get(
+            reverse('mobile_turnos_dashboard'),
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data['resumen']['total'], 2)
+        self.assertEqual(respuesta.data['resumen']['pendientes'], 1)
+        self.assertEqual(respuesta.data['resumen']['confirmados'], 1)
+        self.assertEqual(Decimal(respuesta.data['ingresos_hoy']), Decimal('5000'))
+        self.assertEqual(len(respuesta.data['turnos_hoy']), 2)
+        self.assertEqual(respuesta.data['clientes_count'], 1)
+        self.assertEqual(respuesta.data['profesionales_count'], 1)
+
+    def test_dashboard_sin_modulo_devuelve_403(self):
+        self.empresa.usa_turnos = False
+        self.empresa.save(update_fields=['usa_turnos'])
+
+        respuesta = self.api_de(self.admin).get(
+            reverse('mobile_turnos_dashboard'),
+        )
+
+        self.assertEqual(respuesta.status_code, 403)
+
+    def test_invitado_no_accede_a_turnos(self):
+        invitado = User.objects.create_user(
+            f'invitado_{self.empresa.pk}', password=self.password,
+        )
+        PerfilUsuario.objects.create(
+            user=invitado, empresa=self.empresa,
+            rol=PerfilUsuario.Rol.EMPLEADO,
+        )
+
+        respuesta = self.api_de(invitado).get(reverse('mobile_turnos'))
+
+        self.assertEqual(respuesta.status_code, 403)
+
+    def test_listado_filtra_por_fecha_y_estado(self):
+        self.turno_de_hoy()
+        manana = timezone.localtime() + timedelta(days=1)
+        self.crear_turno(
+            inicio=manana.replace(hour=10, minute=0, second=0, microsecond=0),
+            estado=Turno.Estado.CONFIRMADO,
+        )
+
+        api = self.api_de(self.admin)
+        hoy = timezone.localdate().isoformat()
+
+        respuesta = api.get(reverse('mobile_turnos'), {'fecha': hoy})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data['count'], 1)
+
+        respuesta = api.get(
+            reverse('mobile_turnos'), {'estado': 'CONFIRMADO'},
+        )
+        self.assertEqual(respuesta.data['count'], 1)
+
+    def test_listado_busca_por_cliente_y_numero(self):
+        turno = self.turno_de_hoy()
+        api = self.api_de(self.admin)
+
+        respuesta = api.get(reverse('mobile_turnos'), {'q': 'Pérez'})
+        self.assertEqual(respuesta.data['count'], 1)
+
+        respuesta = api.get(
+            reverse('mobile_turnos'), {'q': str(turno.cliente.numero)},
+        )
+        self.assertEqual(respuesta.data['count'], 1)
+
+    def test_listado_no_mezcla_empresas(self):
+        self.turno_de_hoy()
+        self.empresa_b.usa_turnos = True
+        self.empresa_b.save(update_fields=['usa_turnos'])
+
+        respuesta = self.api_de(self.admin_b).get(reverse('mobile_turnos'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data['count'], 0)
+
+    def test_detalle_incluye_pagos_y_saldo(self):
+        turno = self.turno_de_hoy()
+        self.crear_pago(turno, '5000')
+
+        respuesta = self.api_de(self.admin).get(
+            reverse('mobile_turno_detalle', args=[turno.pk]),
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.data['cliente']['nombre'], 'Ana')
+        self.assertEqual(respuesta.data['cliente']['codigo'], '01')
+        self.assertEqual(Decimal(respuesta.data['total_pagado']), Decimal('5000'))
+        self.assertEqual(Decimal(respuesta.data['saldo']), Decimal('15000'))
+        self.assertEqual(len(respuesta.data['pagos']), 1)
+        self.assertEqual(respuesta.data['pagos'][0]['metodo_display'], 'Efectivo')
+
+    def test_detalle_de_otra_empresa_404(self):
+        turno = self.turno_de_hoy()
+        self.empresa_b.usa_turnos = True
+        self.empresa_b.save(update_fields=['usa_turnos'])
+
+        respuesta = self.api_de(self.admin_b).get(
+            reverse('mobile_turno_detalle', args=[turno.pk]),
+        )
+
+        self.assertEqual(respuesta.status_code, 404)

@@ -84,6 +84,7 @@ class MobileTokenTests(MobileBaseTestCase):
         self.assertTrue(Token.objects.filter(user=self.admin).exists())
         self.assertEqual(response.data['usuario']['rol'], PerfilUsuario.Rol.ADMIN)
         self.assertEqual(response.data['usuario']['empresa'], 'Empresa A')
+        self.assertEqual(response.data['usuario']['modulos'], ['inventario'])
         self.assertFalse(response.data['usuario']['es_invitado'])
 
     def test_login_empleado_devuelve_token(self):
@@ -160,6 +161,7 @@ class MobileMeTests(MobileBaseTestCase):
         self.assertEqual(response.data['rol'], PerfilUsuario.Rol.ADMIN)
         self.assertEqual(response.data['empresa'], 'Empresa A')
         self.assertEqual(response.data['empresa_id'], self.empresa.pk)
+        self.assertEqual(response.data['modulos'], ['inventario'])
         self.assertFalse(response.data['es_invitado'])
 
     def test_me_muestra_nombre_completo_si_existe(self):

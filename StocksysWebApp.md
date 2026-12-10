@@ -565,7 +565,7 @@ pueda entrar al módulo que no contrató.
 
 **Pendiente**
 - Horarios, ausencias, atenciones y reserva pública.
-- PWA de Turnos para profesionales.
+- PWA de Turnos para profesionales (agenda propia del profesional).
 
 ---
 
@@ -698,6 +698,7 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 - [x] Etapa 3.7 — Publicaciones para redes: story y feed desde el producto, con compartir nativo
 - [x] Etapa 3.8 — Módulo Turnos (MVP): modelos, reglas, admin multi-empresa y pagos
 - [x] Etapa 3.9 — Módulos por empresa: dashboard de Turnos separado del stock
+- [x] Etapa 3.10 — PWA de Turnos: dashboard, agenda, listado y detalle según los módulos de la empresa
 - [ ] Etapa 4 — escritura, reportes, botones de stock
 - [ ] Etapa 5 — extras cotizados aparte
 - [ ] Deploy backend + CORS + Vercel
@@ -733,3 +734,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 09/12/2026 | Alta rápida de cliente desde el formulario de turno para el flujo de mostrador |
 | 09/12/2026 | Panel con selector de tema y paletas (clásica, rosa/naranja, azul/violeta), guardadas en el navegador |
 | 09/12/2026 | Comprobante de turno en PDF A5 y precios con separador de miles reutilizando el parser de stock |
+| 10/12/2026 | La PWA recibe los módulos en login/`me`, muestra Turnos a las empresas solo-turnos y oculta stock; API móvil de turnos solo lectura |

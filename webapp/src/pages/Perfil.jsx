@@ -56,6 +56,18 @@ export default function Perfil() {
             <dd>{rolLegible(usuario)}</dd>
           </div>
           <div className="perfil__item">
+            <dt>Módulos</dt>
+            <dd>
+              {usuario?.modulos?.length
+                ? usuario.modulos
+                    .map((codigo) =>
+                      codigo === 'turnos' ? 'Turnos' : 'Stock y tienda',
+                    )
+                    .join(' · ')
+                : '—'}
+            </dd>
+          </div>
+          <div className="perfil__item">
             <dt>Tipo de acceso</dt>
             <dd>{usuario?.es_invitado ? 'Invitado (8 h)' : 'Usuario de la empresa'}</dd>
           </div>
