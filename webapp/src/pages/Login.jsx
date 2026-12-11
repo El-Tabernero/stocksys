@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthContext.jsx'
 import { consumirSalida } from '../auth/sesion.js'
+import BotonInstalar from '../components/BotonInstalar.jsx'
 
 export default function Login() {
   const { token, login, loginInvitado } = useAuth()
@@ -125,6 +126,14 @@ export default function Login() {
               : 'Volver al ingreso con usuario'}
           </button>
         </form>
+
+        <div className="login__instalar">
+          <BotonInstalar
+            bloque
+            variante="secundario"
+            mensajeInstalada={false}
+          />
+        </div>
 
         <p className="login__pie">
           Se abre desde el navegador y se puede instalar en la pantalla de inicio.

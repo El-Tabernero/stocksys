@@ -1,6 +1,7 @@
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useCerrarSesion } from '../auth/useCerrarSesion.js'
 import Badge from '../components/Badge.jsx'
+import BotonInstalar from '../components/BotonInstalar.jsx'
 import Encabezado from '../components/Encabezado.jsx'
 import Interruptor from '../components/Interruptor.jsx'
 import {
@@ -179,6 +180,21 @@ export default function Perfil() {
         <button type="button" className="boton-texto" onClick={restablecer}>
           Restablecer preferencias
         </button>
+      </section>
+
+      <section className="seccion" aria-labelledby="titulo-aplicacion">
+        <h2 className="seccion__titulo" id="titulo-aplicacion">
+          Aplicación
+        </h2>
+        <div className="tarjeta instalacion">
+          <div className="instalacion__texto">
+            <p className="preferencia__titulo">StockSys en tu celular</p>
+            <p className="texto-suave texto-chico">
+              Instalala como app para abrirla más rápido y usarla sin conexión.
+            </p>
+          </div>
+          <BotonInstalar bloque mostrarAyudaSinPrompt />
+        </div>
       </section>
 
       <section className="seccion">
