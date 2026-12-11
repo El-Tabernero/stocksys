@@ -1,14 +1,16 @@
-import { useNavigate } from 'react-router-dom'
-
 import { useAuth } from '../auth/AuthContext.jsx'
+import { useCerrarSesion } from '../auth/useCerrarSesion.js'
 import Badge from '../components/Badge.jsx'
 import Encabezado from '../components/Encabezado.jsx'
+import Interruptor from '../components/Interruptor.jsx'
 import {
   IconoLuna,
   IconoMonitor,
   IconoSalir,
   IconoSol,
 } from '../components/Iconos.jsx'
+import { MINUTOS_ALARMA } from '../preferencias/constantes.js'
+import { usePreferencias } from '../preferencias/PreferenciasContext.jsx'
 import { useTema } from '../theme/TemaContext.jsx'
 import { iniciales, rolLegible } from '../utils/format.js'
 
@@ -19,14 +21,11 @@ const TEMAS = [
 ]
 
 export default function Perfil() {
-  const { usuario, esAdmin, cerrarSesion } = useAuth()
+  const { usuario, esAdmin, tieneModulo } = useAuth()
   const { tema, setTema } = useTema()
-  const navegar = useNavigate()
-
-  function salir() {
-    cerrarSesion()
-    navegar('/login', { replace: true })
-  }
+  const { preferencias, setPreferencia, restablecer } = usePreferencias()
+  const salir = useCerrarSesion()
+  const usaTurnos = tieneModulo('turnos')
 
   return (
     <div className="pagina">
@@ -97,6 +96,89 @@ export default function Perfil() {
             </button>
           ))}
         </div>
+      </section>
+
+      {usaTurnos ? (
+        <section className="seccion" aria-labelledby="titulo-avisos-turnos">
+          <h2 className="seccion__titulo" id="titulo-avisos-turnos">
+            Avisos de turnos
+          </h2>
+          <div className="tarjeta preferencias">
+            <div className="preferencia">
+              <div className="preferencia__texto">
+                <p className="preferencia__titulo">Alarma de turnos</p>
+                <p className="texto-suave texto-chico">
+                  Recordatorio general para toda la agenda, no por turno.
+                </p>
+              </div>
+              <Interruptor
+                activo={preferencias.alarmaTurnos}
+                onChange={(valor) => setPreferencia('alarmaTurnos', valor)}
+                etiqueta="Alarma de turnos"
+              />
+            </div>
+
+            <label className="campo preferencia__campo">
+              <span className="campo__label">Avisar antes</span>
+              <select
+                className="input"
+                value={preferencias.minutosAlarma}
+                disabled={!preferencias.alarmaTurnos}
+                onChange={(evento) =>
+                  setPreferencia('minutosAlarma', evento.target.value)
+                }
+              >
+                {MINUTOS_ALARMA.map((minutos) => (
+                  <option key={minutos} value={minutos}>
+                    {minutos} minutos
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <p className="texto-suave texto-chico preferencia__nota">
+              Se guarda en este dispositivo. Las notificaciones push se van a
+              activar más adelante.
+            </p>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="seccion" aria-labelledby="titulo-otros-avisos">
+        <h2 className="seccion__titulo" id="titulo-otros-avisos">
+          Otros avisos
+        </h2>
+        <div className="tarjeta preferencias">
+          <div className="preferencia preferencia--deshabilitada">
+            <div className="preferencia__texto">
+              <p className="preferencia__titulo">
+                {usaTurnos
+                  ? 'Recordatorio al cliente'
+                  : 'Alerta de stock bajo'}
+              </p>
+              <p className="texto-suave texto-chico">
+                {usaTurnos
+                  ? 'Enviar el recordatorio del turno por WhatsApp.'
+                  : 'Avisar cuando un producto llegue al stock mínimo.'}
+              </p>
+            </div>
+            <Badge tono="neutro">Próximamente</Badge>
+          </div>
+
+          <div className="preferencia preferencia--deshabilitada">
+            <div className="preferencia__texto">
+              <p className="preferencia__titulo">Resumen diario</p>
+              <p className="texto-suave texto-chico">
+                Un correo con la agenda o el movimiento del día.
+              </p>
+            </div>
+            <Badge tono="neutro">Próximamente</Badge>
+          </div>
+        </div>
+
+        <button type="button" className="boton-texto" onClick={restablecer}>
+          Restablecer preferencias
+        </button>
       </section>
 
       <section className="seccion">

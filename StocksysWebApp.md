@@ -699,6 +699,7 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 - [x] Etapa 3.8 — Módulo Turnos (MVP): modelos, reglas, admin multi-empresa y pagos
 - [x] Etapa 3.9 — Módulos por empresa: dashboard de Turnos separado del stock
 - [x] Etapa 3.10 — PWA de Turnos: dashboard, agenda, listado y detalle según los módulos de la empresa
+- [x] Etapa 3.11 — Cerrar sesión en toda la PWA y preferencias de avisos de turnos guardadas en el dispositivo
 - [ ] Etapa 4 — escritura, reportes, botones de stock
 - [ ] Etapa 5 — extras cotizados aparte
 - [ ] Deploy backend + CORS + Vercel
@@ -735,3 +736,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 09/12/2026 | Panel con selector de tema y paletas (clásica, rosa/naranja, azul/violeta), guardadas en el navegador |
 | 09/12/2026 | Comprobante de turno en PDF A5 y precios con separador de miles reutilizando el parser de stock |
 | 10/12/2026 | La PWA recibe los módulos en login/`me`, muestra Turnos a las empresas solo-turnos y oculta stock; API móvil de turnos solo lectura |
+| 11/12/2026 | Cerrar sesión desde el encabezado de cualquier pantalla; preferencias de alarma de turnos (5/10/20/50 min) simuladas en `localStorage`, sin tocar la base |

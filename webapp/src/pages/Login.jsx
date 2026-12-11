@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../auth/AuthContext.jsx'
+import { consumirSalida } from '../auth/sesion.js'
 
 export default function Login() {
   const { token, login, loginInvitado } = useAuth()
   const navegar = useNavigate()
   const ubicacion = useLocation()
-  const destino = ubicacion.state?.desde || '/'
+  const [salidaExplicita] = useState(consumirSalida)
+  const destino = salidaExplicita ? '/' : ubicacion.state?.desde || '/'
 
   const [modo, setModo] = useState('cuenta')
   const [usuario, setUsuario] = useState('')

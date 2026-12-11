@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import { useAuth } from './auth/AuthContext.jsx'
+import { haySalidaPendiente } from './auth/sesion.js'
 import AppShell from './components/AppShell.jsx'
 import CompraDetalle from './pages/CompraDetalle.jsx'
 import Compras from './pages/Compras.jsx'
@@ -20,11 +21,14 @@ function RutaPrivada({ children }) {
   const ubicacion = useLocation()
 
   if (!token) {
+    const desde = haySalidaPendiente()
+      ? '/'
+      : `${ubicacion.pathname}${ubicacion.search}`
     return (
       <Navigate
         to="/login"
         replace
-        state={{ desde: `${ubicacion.pathname}${ubicacion.search}` }}
+        state={{ desde }}
       />
     )
   }

@@ -1,10 +1,18 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import { IconoVolver } from './Iconos.jsx'
+import { useCerrarSesion } from '../auth/useCerrarSesion.js'
+import { IconoSalir, IconoVolver } from './Iconos.jsx'
 
-export default function Encabezado({ titulo, subtitulo, volver = false, accion = null }) {
+export default function Encabezado({
+  titulo,
+  subtitulo,
+  volver = false,
+  accion = null,
+  salir = true,
+}) {
   const navegar = useNavigate()
   const ubicacion = useLocation()
+  const cerrarSesion = useCerrarSesion()
 
   function irAtras() {
     if (ubicacion.key === 'default') navegar('/productos', { replace: true })
@@ -31,6 +39,18 @@ export default function Encabezado({ titulo, subtitulo, volver = false, accion =
         </div>
 
         {accion}
+
+        {salir ? (
+          <button
+            type="button"
+            className="boton-volver boton-salir"
+            onClick={cerrarSesion}
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+          >
+            <IconoSalir />
+          </button>
+        ) : null}
       </div>
     </header>
   )

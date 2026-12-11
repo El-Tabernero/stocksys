@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 
 import App from './App.jsx'
 import { AuthProvider } from './auth/AuthContext.jsx'
+import { PreferenciasProvider } from './preferencias/PreferenciasContext.jsx'
 import { TemaProvider } from './theme/TemaContext.jsx'
 import './styles.css'
 
@@ -11,9 +12,11 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <TemaProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
+        <PreferenciasProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </PreferenciasProvider>
       </TemaProvider>
     </BrowserRouter>
   </StrictMode>,

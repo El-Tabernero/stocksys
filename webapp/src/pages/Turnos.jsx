@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import Encabezado from '../components/Encabezado.jsx'
 import {
@@ -8,8 +8,10 @@ import {
   Vacio,
 } from '../components/Estados.jsx'
 import { IconoBuscar } from '../components/Iconos.jsx'
+import Interruptor from '../components/Interruptor.jsx'
 import TurnoItem from '../components/TurnoItem.jsx'
 import { useApi } from '../hooks/useApi.js'
+import { usePreferencias } from '../preferencias/PreferenciasContext.jsx'
 import {
   ESTADO_TURNO,
   fechaDia,
@@ -26,6 +28,7 @@ const ESTADOS = [
 
 export default function Turnos() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { preferencias, setPreferencia } = usePreferencias()
   const hoy = fechaISOlocal()
 
   const vista = searchParams.get('fecha') || 'hoy'
@@ -88,6 +91,27 @@ export default function Turnos() {
         titulo="Turnos"
         subtitulo={cargando ? 'Cargando…' : `${total} turno${total === 1 ? '' : 's'}`}
       />
+
+      <section className="tarjeta avisos-turnos" aria-labelledby="titulo-avisos-agenda">
+        <div className="avisos-turnos__texto">
+          <p className="item__titulo" id="titulo-avisos-agenda">
+            Avisos de turnos
+          </p>
+          <p className="texto-suave texto-chico">
+            {preferencias.alarmaTurnos
+              ? `Aviso general ${preferencias.minutosAlarma} min antes`
+              : 'Avisos desactivados'}
+          </p>
+          <Link className="avisos-turnos__config" to="/perfil">
+            Configurar minutos
+          </Link>
+        </div>
+        <Interruptor
+          activo={preferencias.alarmaTurnos}
+          onChange={(valor) => setPreferencia('alarmaTurnos', valor)}
+          etiqueta="Avisarme de los turnos"
+        />
+      </section>
 
       <section className="filtros" aria-label="Filtros de turnos">
         <div className="fila-filtros">
