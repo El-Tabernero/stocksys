@@ -97,8 +97,9 @@ Para Lighthouse, servir por HTTPS (Vercel) o `localhost` (considerado seguro).
 ## Logos e iconos
 
 Los originales están en `../logos/` (versiones clara y oscura). El script
-genera las copias para la PWA, las marcas del header, el favicon y los iconos
-de instalación:
+genera las copias para la PWA (`public/`), el favicon y los iconos de
+instalación, y también los assets estáticos del panel web
+(`../inventory/static/inventory/`):
 
 ```bash
 ..\venv\Scripts\python.exe scripts\generar_iconos.py
