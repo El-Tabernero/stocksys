@@ -4,7 +4,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" type="image/jpeg" href="{% static 'inventory/favicon.jpg' %}" />
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'inventory/favicon-32.png' %}" />
+  <link rel="icon" type="image/png" sizes="16x16" href="{% static 'inventory/favicon-16.png' %}" />
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'inventory/apple-touch-icon.png' %}" />
   <title>{% block title %}StockSys{% endblock %}</title>
   <script>
   (function () {
@@ -223,6 +225,12 @@
     .chart-linea { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     .chart-grid { stroke: currentColor; stroke-width: 1; opacity: .12; }
     .chart-eje { fill: currentColor; opacity: .55; font-size: 10px; }
+
+    /* Logos según tema claro/oscuro */
+    .logo-claro { display: block; }
+    .logo-oscuro { display: none; }
+    html.dark .logo-claro { display: none; }
+    html.dark .logo-oscuro { display: block; }
   </style>
 </head>
 <body class="min-h-screen text-gray-900">
@@ -234,11 +242,10 @@
   <aside id="sidebar"
          class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-gray-200 bg-white shadow-xl transition-transform duration-200 lg:translate-x-0 lg:shadow-none">
     <div class="flex h-16 items-center gap-3 border-b border-gray-200 px-5">
-      <div class="bg-brand-600 p-2 rounded-lg text-white">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-        </svg>
-      </div>
+      <img src="{% static 'inventory/logos/marca-clara.png' %}" alt="StockSys"
+           class="logo-claro h-10 w-10 shrink-0 rounded-lg object-contain" />
+      <img src="{% static 'inventory/logos/marca-oscura.png' %}" alt="StockSys"
+           class="logo-oscuro h-10 w-10 shrink-0 rounded-lg object-contain" />
       <span class="text-lg font-bold">StockSys</span>
       <button type="button" onclick="toggleSidebar()" aria-label="Cerrar menú"
               class="ml-auto rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 lg:hidden">
@@ -385,6 +392,14 @@
         </svg>
       </button>
       {% endif %}
+
+      <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'index' %}{% endif %}"
+         class="shrink-0" aria-label="StockSys">
+        <img src="{% static 'inventory/logos/marca-clara.png' %}" alt="StockSys"
+             class="logo-claro h-10 w-10 rounded-lg object-contain" />
+        <img src="{% static 'inventory/logos/marca-oscura.png' %}" alt="StockSys"
+             class="logo-oscuro h-10 w-10 rounded-lg object-contain" />
+      </a>
 
       <div class="min-w-0">
         <p class="truncate text-sm font-semibold">{% block section_title %}StockSys{% endblock %}</p>

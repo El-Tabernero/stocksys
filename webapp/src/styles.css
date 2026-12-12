@@ -1152,6 +1152,19 @@ a {
   color: var(--texto-suave);
 }
 
+.login__aclaracion {
+  max-width: 36ch;
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+.login__aclaracion--en {
+  margin-top: 0;
+  opacity: 0.8;
+}
+
 .login__tarjeta {
   display: flex;
   flex-direction: column;

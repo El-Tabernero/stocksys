@@ -54,6 +54,14 @@ export default function Login() {
           <Logo variante="completo" className="login__logo-full" />
           <h1 className="solo-lectores">StockSys</h1>
           <p className="login__bajada">Tu negocio, en el bolsillo.</p>
+          <p className="login__aclaracion" lang="es">
+            StockSys es una base de datos multiuso: hoy se usa para control de
+            stock y como gestor de turnos para negocios.
+          </p>
+          <p className="login__aclaracion login__aclaracion--en" lang="en">
+            StockSys is a multi-purpose database: today it is used for inventory
+            control and as an appointment manager for businesses.
+          </p>
         </div>
 
         <form className="tarjeta login__tarjeta" onSubmit={enviar}>

@@ -1,4 +1,4 @@
-"""Genera los iconos y logos de la PWA a partir de las imágenes de `logos/`.
+"""Genera los iconos y logos de la PWA y del panel web desde `logos/`.
 
 Uso:
     python scripts/generar_iconos.py
@@ -15,6 +15,8 @@ ORIGEN = RAIZ / "logos"
 PUBLICO = Path(__file__).resolve().parent.parent / "public"
 SALIDA_LOGOS = PUBLICO / "logos"
 SALIDA_ICONOS = PUBLICO / "icons"
+SALIDA_WEB = RAIZ / "inventory" / "static" / "inventory"
+SALIDA_WEB_LOGOS = SALIDA_WEB / "logos"
 
 CLARO = ORIGEN / "stocksys fondo blanco.jpeg"
 OSCURO = ORIGEN / "stocksys fondo oscuro.jpeg"
@@ -65,25 +67,39 @@ def _guardar_favicon(destino, tamano):
     imagen.save(destino, "PNG", optimize=True)
 
 
+def _guardar_favicon_jpg(destino, tamano=64):
+    imagen = Image.open(OSCURO).convert("RGB").crop(CAJA)
+    imagen.thumbnail((tamano, tamano), Image.Resampling.LANCZOS)
+    lienzo = Image.new("RGB", (tamano, tamano), FONDO_OSCURO)
+    x = (tamano - imagen.width) // 2
+    y = (tamano - imagen.height) // 2
+    lienzo.paste(imagen, (x, y))
+    lienzo.save(destino, "JPEG", quality=92, optimize=True)
+
+
 def main():
     SALIDA_LOGOS.mkdir(parents=True, exist_ok=True)
     SALIDA_ICONOS.mkdir(parents=True, exist_ok=True)
+    SALIDA_WEB_LOGOS.mkdir(parents=True, exist_ok=True)
 
-    _guardar_logo(CLARO, SALIDA_LOGOS / "stocksys-claro.jpg")
-    _guardar_logo(OSCURO, SALIDA_LOGOS / "stocksys-oscuro.jpg")
-
-    _guardar_marca(CLARO, SALIDA_LOGOS / "marca-clara.png")
-    _guardar_marca(OSCURO, SALIDA_LOGOS / "marca-oscura.png")
+    for carpeta_logos in (SALIDA_LOGOS, SALIDA_WEB_LOGOS):
+        _guardar_logo(CLARO, carpeta_logos / "stocksys-claro.jpg")
+        _guardar_logo(OSCURO, carpeta_logos / "stocksys-oscuro.jpg")
+        _guardar_marca(CLARO, carpeta_logos / "marca-clara.png")
+        _guardar_marca(OSCURO, carpeta_logos / "marca-oscura.png")
 
     _guardar_icono(OSCURO, SALIDA_ICONOS / "icon-192.png", 192)
     _guardar_icono(OSCURO, SALIDA_ICONOS / "icon-512.png", 512)
     _guardar_maskable(OSCURO, SALIDA_ICONOS / "icon-maskable-512.png")
-    _guardar_icono(OSCURO, SALIDA_ICONOS / "apple-touch-icon.png", 180)
 
-    _guardar_favicon(SALIDA_ICONOS / "favicon-32.png", 32)
-    _guardar_favicon(SALIDA_ICONOS / "favicon-16.png", 16)
+    for carpeta_iconos in (SALIDA_ICONOS, SALIDA_WEB):
+        _guardar_icono(OSCURO, carpeta_iconos / "apple-touch-icon.png", 180)
+        _guardar_favicon(carpeta_iconos / "favicon-32.png", 32)
+        _guardar_favicon(carpeta_iconos / "favicon-16.png", 16)
 
-    print("Logos e iconos generados en", PUBLICO)
+    _guardar_favicon_jpg(SALIDA_WEB / "favicon.jpg")
+
+    print("Logos e iconos generados en", PUBLICO, "y", SALIDA_WEB)
 
 
 if __name__ == "__main__":

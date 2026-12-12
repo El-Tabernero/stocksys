@@ -1,17 +1,27 @@
 {% extends "inventory/base.html" %}
+{% load static %}
 
 {% block title %}StockSys - Iniciar Sesión{% endblock %}
 {% block section_title %}Iniciar sesión{% endblock %}
 
 {% block content %}
-<div class="min-h-[60vh] flex items-center justify-center px-4">
+<div class="min-h-[60vh] flex items-center justify-center px-4 py-8">
   <div class="w-full max-w-md">
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
       <div class="text-center mb-6">
-        <div class="bg-brand-100 text-brand-600 p-3 rounded-xl inline-block mb-4">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
+        <img src="{% static 'inventory/logos/stocksys-claro.jpg' %}" alt="StockSys"
+             class="logo-claro mx-auto mb-4 h-40 w-40 rounded-2xl object-contain shadow-sm" />
+        <img src="{% static 'inventory/logos/stocksys-oscuro.jpg' %}" alt="StockSys"
+             class="logo-oscuro mx-auto mb-4 h-40 w-40 rounded-2xl object-contain shadow-sm" />
+        <div class="mb-4 space-y-1">
+          <p lang="es" class="text-sm leading-relaxed text-gray-500">
+            StockSys es una base de datos multiuso: hoy se usa para control de stock
+            y como gestor de turnos para negocios.
+          </p>
+          <p lang="en" class="text-xs leading-relaxed text-gray-400">
+            StockSys is a multi-purpose database: today it is used for inventory
+            control and as an appointment manager for businesses.
+          </p>
         </div>
         <h2 class="text-2xl font-bold text-gray-900">Bienvenido</h2>
         <p class="text-gray-500 text-sm mt-1">Iniciá sesión en tu cuenta</p>
