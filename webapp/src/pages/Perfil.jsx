@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 import { useAuth } from '../auth/AuthContext.jsx'
 import { useCerrarSesion } from '../auth/useCerrarSesion.js'
 import Badge from '../components/Badge.jsx'
@@ -5,6 +7,7 @@ import BotonInstalar from '../components/BotonInstalar.jsx'
 import Encabezado from '../components/Encabezado.jsx'
 import Interruptor from '../components/Interruptor.jsx'
 import {
+  IconoChevron,
   IconoLuna,
   IconoMonitor,
   IconoSalir,
@@ -181,6 +184,23 @@ export default function Perfil() {
           Restablecer preferencias
         </button>
       </section>
+
+      {usaTurnos && esAdmin ? (
+        <section className="seccion" aria-labelledby="titulo-turnos-config">
+          <h2 className="seccion__titulo" id="titulo-turnos-config">
+            Turnos
+          </h2>
+          <Link className="item item--enlace" to="/turnos/config">
+            <div className="item__cuerpo">
+              <p className="item__titulo">Configurar agenda</p>
+              <p className="texto-suave texto-chico">
+                Profesionales, servicios, rubros y clientes.
+              </p>
+            </div>
+            <IconoChevron className="texto-suave" />
+          </Link>
+        </section>
+      ) : null}
 
       <section className="seccion" aria-labelledby="titulo-aplicacion">
         <h2 className="seccion__titulo" id="titulo-aplicacion">

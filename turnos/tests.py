@@ -1017,3 +1017,237 @@ class TurnosApiMobileTests(TurnosBase):
         )
 
         self.assertEqual(respuesta.status_code, 404)
+
+@override_settings(
+    DEBUG=True,
+    SECURE_SSL_REDIRECT=False,
+    SESSION_COOKIE_SECURE=False,
+    CSRF_COOKIE_SECURE=False,
+)
+class TurnosApiEscrituraTests(TurnosBase):
+    """Alta de turnos, pagos y configuración desde la API móvil."""
+
+    def setUp(self):
+        super().setUp()
+        self.empresa.usa_turnos = True
+        self.empresa.usa_inventario = False
+        self.empresa.save(update_fields=['usa_turnos', 'usa_inventario'])
+        self.empleado = User.objects.create_user(
+            'empleado_turnos', password=self.password,
+        )
+        PerfilUsuario.objects.create(
+            user=self.empleado, empresa=self.empresa,
+            rol=PerfilUsuario.Rol.EMPLEADO,
+        )
+        self.api = APIClient()
+
+    def api_de(self, user):
+        token, _ = Token.objects.get_or_create(user=user)
+        self.api.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+        return self.api
+
+    def datos_turno(self, **kwargs):
+        datos = {
+            'cliente': self.cliente.pk,
+            'profesional': self.profesional.pk,
+            'servicio': self.servicio.pk,
+            'fecha_hora_inicio': self.inicio.isoformat(),
+            'observaciones': 'Turno desde el celular',
+        }
+        datos.update(kwargs)
+        return datos
+
+    def test_empleado_crea_turno(self):
+        respuesta = self.api_de(self.empleado).post(
+            reverse('mobile_turnos'), self.datos_turno(), format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+        self.assertEqual(respuesta.data['estado'], Turno.Estado.PENDIENTE)
+        self.assertEqual(respuesta.data['cliente']['nombre'], 'Ana')
+        self.assertEqual(
+            Decimal(respuesta.data['precio_acordado']), Decimal('20000'),
+        )
+        self.assertTrue(Turno.objects.filter(observaciones='Turno desde el celular').exists())
+
+    def test_crea_turno_con_cliente_nuevo(self):
+        respuesta = self.api_de(self.empleado).post(
+            reverse('mobile_turnos'),
+            self.datos_turno(
+                cliente=None,
+                cliente_nombre='Nuevo',
+                cliente_apellido='Cliente',
+                cliente_dni='40555666',
+                cliente_telefono='1177889900',
+            ),
+            format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+        cliente = Cliente.objects.get(dni='40555666')
+        self.assertEqual(cliente.empresa, self.empresa)
+        self.assertEqual(respuesta.data['cliente']['apellido'], 'Cliente')
+
+    def test_turno_superpuesto_devuelve_400(self):
+        self.crear_turno(inicio=self.inicio)
+        respuesta = self.api_de(self.empleado).post(
+            reverse('mobile_turnos'), self.datos_turno(), format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn('fecha_hora_inicio', respuesta.data)
+
+    def test_no_permite_profesional_de_otra_empresa(self):
+        rubro_b = Rubro.objects.create(empresa=self.empresa_b, nombre='Rubro B')
+        servicio_b = Servicio.objects.create(
+            empresa=self.empresa_b, rubro=rubro_b, nombre='Servicio B',
+            duracion_minutos=30, precio=Decimal('10000'),
+        )
+        profesional_b = Profesional.objects.create(
+            empresa=self.empresa_b, nombre='Otro', apellido='Profesional',
+        )
+        ProfesionalServicio.objects.create(
+            profesional=profesional_b, servicio=servicio_b,
+        )
+
+        respuesta = self.api_de(self.empleado).post(
+            reverse('mobile_turnos'),
+            self.datos_turno(profesional=profesional_b.pk),
+            format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 400)
+        self.assertIn('profesional', respuesta.data)
+
+    def test_empleado_no_puede_crear_configuracion(self):
+        api = self.api_de(self.empleado)
+        intentos = [
+            (reverse('mobile_turnos_rubros'), {'nombre': 'Nuevo rubro'}),
+            (
+                reverse('mobile_turnos_servicios'),
+                {
+                    'rubro': self.rubro.pk, 'nombre': 'Nuevo servicio',
+                    'duracion_minutos': 30, 'precio': '10000',
+                },
+            ),
+            (
+                reverse('mobile_turnos_profesionales'),
+                {'nombre': 'Nuevo', 'apellido': 'Profesional'},
+            ),
+            (
+                reverse('mobile_turnos_clientes'),
+                {'nombre': 'Nuevo', 'apellido': 'Cliente'},
+            ),
+        ]
+        for url, datos in intentos:
+            respuesta = api.post(url, datos, format='json')
+            self.assertEqual(respuesta.status_code, 403, url)
+
+    def test_admin_crea_rubro_servicio_y_profesional(self):
+        api = self.api_de(self.admin)
+
+        rubro = api.post(
+            reverse('mobile_turnos_rubros'),
+            {'nombre': 'Nuevo rubro', 'descripcion': 'Prueba'},
+            format='json',
+        )
+        self.assertEqual(rubro.status_code, 201)
+
+        servicio = api.post(
+            reverse('mobile_turnos_servicios'),
+            {
+                'rubro': rubro.data['id'], 'nombre': 'Nuevo servicio',
+                'duracion_minutos': 45, 'precio': '15000.50',
+            },
+            format='json',
+        )
+        self.assertEqual(servicio.status_code, 201)
+        self.assertEqual(servicio.data['rubro_nombre'], 'Nuevo rubro')
+
+        profesional = api.post(
+            reverse('mobile_turnos_profesionales'),
+            {
+                'nombre': 'Nuevo', 'apellido': 'Profesional',
+                'dni': '40777888', 'servicios': [servicio.data['id']],
+            },
+            format='json',
+        )
+        self.assertEqual(profesional.status_code, 201, profesional.data)
+        self.assertEqual(profesional.data['servicios'], [servicio.data['id']])
+        self.assertTrue(
+            ProfesionalServicio.objects.filter(
+                profesional_id=profesional.data['id'],
+                servicio_id=servicio.data['id'],
+            ).exists(),
+        )
+
+    def test_admin_edita_servicio_y_cliente(self):
+        api = self.api_de(self.admin)
+        servicio = api.patch(
+            reverse('mobile_turno_servicio_detalle', args=[self.servicio.pk]),
+            {'precio': '25000', 'activo': False},
+            format='json',
+        )
+        self.assertEqual(servicio.status_code, 200)
+        self.assertEqual(Decimal(servicio.data['precio']), Decimal('25000'))
+        self.assertFalse(servicio.data['activo'])
+
+        cliente = api.patch(
+            reverse('mobile_turno_cliente_detalle', args=[self.cliente.pk]),
+            {'telefono': '1100112233'},
+            format='json',
+        )
+        self.assertEqual(cliente.status_code, 200)
+        self.assertEqual(cliente.data['telefono'], '1100112233')
+
+    def test_cambiar_estado_valido_e_invalido(self):
+        turno = self.crear_turno(inicio=self.inicio)
+        api = self.api_de(self.empleado)
+
+        confirmado = api.post(
+            reverse('mobile_turno_estado', args=[turno.pk]),
+            {'estado': 'CONFIRMADO'},
+            format='json',
+        )
+        self.assertEqual(confirmado.status_code, 200)
+        turno.refresh_from_db()
+        self.assertEqual(turno.estado, Turno.Estado.CONFIRMADO)
+
+        invalido = api.post(
+            reverse('mobile_turno_estado', args=[turno.pk]),
+            {'estado': 'COMPLETADO'},
+            format='json',
+        )
+        self.assertEqual(invalido.status_code, 400)
+        self.assertIn('detail', invalido.data)
+
+    def test_registrar_pago_actualiza_saldo(self):
+        turno = self.crear_turno(inicio=self.inicio)
+        respuesta = self.api_de(self.empleado).post(
+            reverse('mobile_turno_pago', args=[turno.pk]),
+            {
+                'monto': '5000', 'metodo': Pago.Metodo.EFECTIVO,
+                'concepto': Pago.Concepto.SENIA,
+            },
+            format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+        self.assertEqual(Decimal(respuesta.data['total_pagado']), Decimal('5000'))
+        self.assertEqual(Decimal(respuesta.data['saldo']), Decimal('15000'))
+        pago = Pago.objects.get(turno=turno)
+        self.assertEqual(pago.registrado_por, self.empleado)
+        self.assertEqual(pago.estado, Pago.Estado.CONFIRMADO)
+
+    def test_admin_crea_cliente(self):
+        respuesta = self.api_de(self.admin).post(
+            reverse('mobile_turnos_clientes'),
+            {
+                'nombre': 'Cliente', 'apellido': 'Nuevo',
+                'dni': '40999000', 'telefono': '1155667788',
+            },
+            format='json',
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+        self.assertEqual(respuesta.data['codigo'], '02')

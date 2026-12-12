@@ -22,8 +22,11 @@ from django.views.static import serve
 
 from marketing.api import PublicacionImagenMobileView
 from turnos.api import (
-    TurnoDetalleView, TurnosClientesView, TurnosDashboardView,
-    TurnosListView, TurnosProfesionalesView,
+    TurnoClienteDetalleView, TurnoDetalleView, TurnoEstadoView,
+    TurnoPagoView, TurnoProfesionalDetalleView, TurnoRubroDetalleView,
+    TurnoServicioDetalleView, TurnosClientesView, TurnosDashboardView,
+    TurnosListView, TurnosProfesionalesView, TurnosRubrosView,
+    TurnosServiciosView,
 )
 
 urlpatterns = [
@@ -52,9 +55,54 @@ urlpatterns = [
         name='mobile_turnos_profesionales',
     ),
     path(
+        'api/mobile/turnos/profesionales/<int:pk>/',
+        TurnoProfesionalDetalleView.as_view(),
+        name='mobile_turno_profesional_detalle',
+    ),
+    path(
+        'api/mobile/turnos/servicios/',
+        TurnosServiciosView.as_view(),
+        name='mobile_turnos_servicios',
+    ),
+    path(
+        'api/mobile/turnos/servicios/<int:pk>/',
+        TurnoServicioDetalleView.as_view(),
+        name='mobile_turno_servicio_detalle',
+    ),
+    path(
+        'api/mobile/turnos/rubros/',
+        TurnosRubrosView.as_view(),
+        name='mobile_turnos_rubros',
+    ),
+    path(
+        'api/mobile/turnos/rubros/<int:pk>/',
+        TurnoRubroDetalleView.as_view(),
+        name='mobile_turno_rubro_detalle',
+    ),
+    path(
+        'api/mobile/turnos/clientes/',
+        TurnosClientesView.as_view(),
+        name='mobile_turnos_clientes',
+    ),
+    path(
+        'api/mobile/turnos/clientes/<int:pk>/',
+        TurnoClienteDetalleView.as_view(),
+        name='mobile_turno_cliente_detalle',
+    ),
+    path(
         'api/mobile/turnos/',
         TurnosListView.as_view(),
         name='mobile_turnos',
+    ),
+    path(
+        'api/mobile/turnos/<int:pk>/estado/',
+        TurnoEstadoView.as_view(),
+        name='mobile_turno_estado',
+    ),
+    path(
+        'api/mobile/turnos/<int:pk>/pagos/',
+        TurnoPagoView.as_view(),
+        name='mobile_turno_pago',
     ),
     path(
         'api/mobile/turnos/<int:pk>/',

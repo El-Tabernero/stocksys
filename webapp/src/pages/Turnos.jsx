@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
+import { useAuth } from '../auth/AuthContext.jsx'
 import Encabezado from '../components/Encabezado.jsx'
 import {
   EsqueletoLista,
@@ -28,6 +29,7 @@ const ESTADOS = [
 
 export default function Turnos() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { esAdmin } = useAuth()
   const { preferencias, setPreferencia } = usePreferencias()
   const hoy = fechaISOlocal()
 
@@ -112,6 +114,17 @@ export default function Turnos() {
           etiqueta="Avisarme de los turnos"
         />
       </section>
+
+      <div className="acciones-turnos">
+        <Link className="boton boton--primario boton--bloque" to="/turnos/nuevo">
+          + Nuevo turno
+        </Link>
+        {esAdmin ? (
+          <Link className="chip" to="/turnos/config">
+            Configurar
+          </Link>
+        ) : null}
+      </div>
 
       <section className="filtros" aria-label="Filtros de turnos">
         <div className="fila-filtros">

@@ -8,6 +8,28 @@ export function dinero(valor) {
   })
 }
 
+/** Convierte "20.000", "20000,50" o "20000.50" a número. */
+export function parsePrecio(texto) {
+  const limpio = String(texto ?? '').trim()
+  if (!limpio) return null
+
+  let normalizado = limpio
+  if (limpio.includes(',')) {
+    // Formato argentino: puntos de miles y coma decimal.
+    normalizado = limpio.replace(/\./g, '').replace(',', '.')
+  } else if (limpio.includes('.')) {
+    const partes = limpio.split('.')
+    const ultima = partes[partes.length - 1]
+    // "15.000" y "1.250.000" son miles; "20000.50" es decimal.
+    if (partes.length > 2 || ultima.length === 3) {
+      normalizado = partes.join('')
+    }
+  }
+
+  const numero = Number(normalizado)
+  return Number.isFinite(numero) ? numero : null
+}
+
 export function fechaCorta(iso) {
   if (!iso) return ''
   const fecha = new Date(iso)

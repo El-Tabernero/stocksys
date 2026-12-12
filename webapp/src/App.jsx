@@ -15,6 +15,12 @@ import ProductoDetalle from './pages/ProductoDetalle.jsx'
 import Productos from './pages/Productos.jsx'
 import TurnoDetalle from './pages/TurnoDetalle.jsx'
 import Turnos from './pages/Turnos.jsx'
+import ClientesTurnos from './pages/turnos/Clientes.jsx'
+import ConfiguracionTurnos from './pages/turnos/Configuracion.jsx'
+import Profesionales from './pages/turnos/Profesionales.jsx'
+import Rubros from './pages/turnos/Rubros.jsx'
+import Servicios from './pages/turnos/Servicios.jsx'
+import TurnoNuevo from './pages/turnos/TurnoNuevo.jsx'
 
 function RutaPrivada({ children }) {
   const { token } = useAuth()
@@ -42,6 +48,23 @@ function RutaModulo({ modulo, children }) {
     return <Navigate to="/" replace />
   }
   return children
+}
+
+function RutaAdmin({ children }) {
+  const { esAdmin } = useAuth()
+
+  if (!esAdmin) {
+    return <Navigate to="/turnos" replace />
+  }
+  return children
+}
+
+function RutaTurnosAdmin({ children }) {
+  return (
+    <RutaModulo modulo="turnos">
+      <RutaAdmin>{children}</RutaAdmin>
+    </RutaModulo>
+  )
 }
 
 function Pantalla({ titulo, detalle }) {
@@ -133,6 +156,54 @@ export default function App() {
           }
         />
 
+        <Route
+          path="/turnos/nuevo"
+          element={
+            <RutaModulo modulo="turnos">
+              <TurnoNuevo />
+            </RutaModulo>
+          }
+        />
+        <Route
+          path="/turnos/config"
+          element={
+            <RutaTurnosAdmin>
+              <ConfiguracionTurnos />
+            </RutaTurnosAdmin>
+          }
+        />
+        <Route
+          path="/turnos/rubros"
+          element={
+            <RutaTurnosAdmin>
+              <Rubros />
+            </RutaTurnosAdmin>
+          }
+        />
+        <Route
+          path="/turnos/servicios"
+          element={
+            <RutaTurnosAdmin>
+              <Servicios />
+            </RutaTurnosAdmin>
+          }
+        />
+        <Route
+          path="/turnos/profesionales"
+          element={
+            <RutaTurnosAdmin>
+              <Profesionales />
+            </RutaTurnosAdmin>
+          }
+        />
+        <Route
+          path="/turnos/clientes"
+          element={
+            <RutaTurnosAdmin>
+              <ClientesTurnos />
+            </RutaTurnosAdmin>
+          }
+        />
         <Route
           path="/turnos"
           element={

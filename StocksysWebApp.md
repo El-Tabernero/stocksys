@@ -126,7 +126,7 @@ Django 6 / DRF en PythonAnywhere  ── /api/mobile/*  (NUEVO, autenticado)
 |---|---|---|---|
 | POST | `/api/mobile/auth/token/` | público | Usuario + contraseña → token |
 | POST | `/api/mobile/auth/invitado/` | público | Clave de invitado → token (opcional) |
-| GET | `/api/mobile/me/` | cualquiera | `{nombre, rol, empresa, es_invitado}` |
+| GET | `/api/mobile/me/` | cualquiera | `{nombre, rol, empresa, modulos, es_invitado}` |
 | GET | `/api/mobile/dashboard/` | cualquiera | KPIs + 4 series + donut + barras |
 | GET | `/api/mobile/productos/` | cualquiera | Lista paginada y filtrable |
 | GET | `/api/mobile/productos/<pk>/` | cualquiera | Ficha + últimos 5 movimientos |
@@ -144,6 +144,19 @@ Django 6 / DRF en PythonAnywhere  ── /api/mobile/*  (NUEVO, autenticado)
 | POST | `/api/mobile/movimientos/` | ADMIN | Registrar entrada/salida/ajuste |
 | POST | `/api/mobile/stock-rapido/` | ADMIN | `{producto, accion: "vender"|"reponer"}` |
 | POST/PATCH/DELETE | `/api/mobile/categorias/...`, `/api/mobile/atributos/...` | ADMIN | Organización (Etapa 4) |
+| GET | `/api/mobile/turnos/dashboard/` | staff | KPIs, agenda de hoy y próximos turnos |
+| GET/POST | `/api/mobile/turnos/` | staff | Listado / alta de turno (con cliente nuevo opcional) |
+| GET | `/api/mobile/turnos/<pk>/` | staff | Detalle con pagos y acciones de estado |
+| POST | `/api/mobile/turnos/<pk>/estado/` | staff | Cambiar estado respetando transiciones |
+| POST | `/api/mobile/turnos/<pk>/pagos/` | staff | Registrar pago confirmado |
+| GET | `/api/mobile/turnos/clientes/` | staff | Buscar/listar clientes; alta solo ADMIN |
+| PATCH | `/api/mobile/turnos/clientes/<pk>/` | ADMIN | Editar cliente |
+| GET | `/api/mobile/turnos/profesionales/` | staff | Listar activos (`?todos=1` incluye inactivos); alta solo ADMIN |
+| PATCH | `/api/mobile/turnos/profesionales/<pk>/` | ADMIN | Editar profesional y servicios asignados |
+| GET | `/api/mobile/turnos/servicios/` | staff | Listar activos (`?todos=1` incluye inactivos); alta solo ADMIN |
+| PATCH | `/api/mobile/turnos/servicios/<pk>/` | ADMIN | Editar servicio |
+| GET | `/api/mobile/turnos/rubros/` | staff | Listar rubros; alta solo ADMIN |
+| PATCH | `/api/mobile/turnos/rubros/<pk>/` | ADMIN | Editar rubro |
 
 ### Ejemplos
 
@@ -701,6 +714,7 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 - [x] Etapa 3.10 — PWA de Turnos: dashboard, agenda, listado y detalle según los módulos de la empresa
 - [x] Etapa 3.11 — Cerrar sesión en toda la PWA y preferencias de avisos de turnos guardadas en el dispositivo
 - [x] Etapa 3.12 — Botón “Descargar la app” con prompt de instalación PWA y ayuda para iPhone/escritorio
+- [x] Etapa 3.13 — PWA de Turnos operativa: alta de turnos, estados, pagos y configuración de rubros, servicios, profesionales y clientes
 - [ ] Etapa 4 — escritura, reportes, botones de stock
 - [ ] Etapa 5 — extras cotizados aparte
 - [ ] Deploy backend + CORS + Vercel
@@ -739,3 +753,4 @@ puede reemplazar el uso del panel desde el celular y se ve el retorno claro.
 | 10/12/2026 | La PWA recibe los módulos en login/`me`, muestra Turnos a las empresas solo-turnos y oculta stock; API móvil de turnos solo lectura |
 | 11/12/2026 | Cerrar sesión desde el encabezado de cualquier pantalla; preferencias de alarma de turnos (5/10/20/50 min) simuladas en `localStorage`, sin tocar la base |
 | 11/12/2026 | Botón “Descargar la app”: usa `beforeinstallprompt` cuando existe y muestra instrucciones en iPhone o navegadores sin prompt |
+| 12/12/2026 | API móvil de turnos con escritura: alta de turnos, transiciones de estado, pagos y CRUD de configuración; el ADMIN configura, el EMPLEADO opera turnos |
