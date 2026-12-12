@@ -9,7 +9,7 @@
  *    pÃ¡gina borra las cachÃ©s que empiezan con "stocksys-api".
  */
 
-const VERSION = 'stocksys-v1'
+const VERSION = 'stocksys-v2'
 const CACHE_SHELL = `${VERSION}-shell`
 const CACHE_API = `${VERSION}-api`
 
@@ -17,9 +17,16 @@ const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icons/icon.svg',
+  '/icons/favicon-16.png',
+  '/icons/favicon-32.png',
+  '/icons/apple-touch-icon.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/logos/marca-clara.png',
+  '/logos/marca-oscura.png',
+  '/logos/stocksys-claro.jpg',
+  '/logos/stocksys-oscuro.jpg',
 ]
 
 self.addEventListener('install', (evento) => {

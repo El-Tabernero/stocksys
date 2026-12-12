@@ -1,63 +1,89 @@
-"""Genera los iconos PNG de la PWA con el mismo diseño que icon.svg.
+"""Genera los iconos y logos de la PWA a partir de las imágenes de `logos/`.
 
 Uso:
     python scripts/generar_iconos.py
 
-Requiere Pillow (ya está en el venv del backend: `..\\venv\\Scripts\\python.exe`).
+Requiere Pillow (ya está en el venv del backend).
 """
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
-SALIDA = Path(__file__).resolve().parent.parent / "public" / "icons"
+RAIZ = Path(__file__).resolve().parents[2]
+ORIGEN = RAIZ / "logos"
+PUBLICO = Path(__file__).resolve().parent.parent / "public"
+SALIDA_LOGOS = PUBLICO / "logos"
+SALIDA_ICONOS = PUBLICO / "icons"
 
-FONDO = "#0b1220"
-TOP = "#5eead4"
-IZQ = "#14b8a6"
-DER = "#0f766e"
+CLARO = ORIGEN / "stocksys fondo blanco.jpeg"
+OSCURO = ORIGEN / "stocksys fondo oscuro.jpeg"
 
-PUNTOS_TOP = [(256, 154), (389, 215), (256, 276), (123, 215)]
-PUNTOS_IZQ = [(123, 215), (256, 276), (256, 399), (123, 338)]
-PUNTOS_DER = [(389, 215), (256, 276), (256, 399), (389, 338)]
-
-
-def _escalar(puntos, tamano, escala):
-    """Escala los puntos del viewBox 512x512 al tamaño pedido."""
-    centro = 256
-    return [
-        (
-            (centro + (x - centro) * escala) * tamano / 512,
-            (centro + (y - centro) * escala) * tamano / 512,
-        )
-        for x, y in puntos
-    ]
+# Recorte del cubo (sin la palabra StockSys) para la marca del header.
+CAJA = (143, 136, 880, 699)
+FONDO_OSCURO = (14, 23, 40)
 
 
-def dibujar(tamano, escala=1.0, redondeado=True):
-    if redondeado:
-        imagen = Image.new("RGBA", (tamano, tamano), (0, 0, 0, 0))
-        dibujo = ImageDraw.Draw(imagen)
-        radio = int(tamano * 0.1875)
-        dibujo.rounded_rectangle(
-            [0, 0, tamano - 1, tamano - 1], radius=radio, fill=FONDO,
-        )
-    else:
-        imagen = Image.new("RGB", (tamano, tamano), FONDO)
-        dibujo = ImageDraw.Draw(imagen)
+def _guardar_logo(origen, destino, tamano=640):
+    imagen = Image.open(origen).convert("RGB")
+    imagen = imagen.resize((tamano, tamano), Image.Resampling.LANCZOS)
+    imagen.save(destino, "JPEG", quality=90, optimize=True)
 
-    dibujo.polygon(_escalar(PUNTOS_TOP, tamano, escala), fill=TOP)
-    dibujo.polygon(_escalar(PUNTOS_IZQ, tamano, escala), fill=IZQ)
-    dibujo.polygon(_escalar(PUNTOS_DER, tamano, escala), fill=DER)
-    return imagen
+
+def _guardar_marca(origen, destino):
+    imagen = Image.open(origen).convert("RGB").crop(CAJA)
+    imagen.thumbnail((240, 240), Image.Resampling.LANCZOS)
+    imagen.save(destino, "PNG", optimize=True)
+
+
+def _guardar_icono(origen, destino, tamano):
+    imagen = Image.open(origen).convert("RGB")
+    imagen = imagen.resize((tamano, tamano), Image.Resampling.LANCZOS)
+    imagen.save(destino, "PNG", optimize=True)
+
+
+def _guardar_maskable(origen, destino):
+    lienzo = Image.new("RGB", (1024, 1024), FONDO_OSCURO)
+    imagen = Image.open(origen).convert("RGB")
+    imagen = imagen.resize((820, 820), Image.Resampling.LANCZOS)
+    lienzo.paste(imagen, ((1024 - 820) // 2, (1024 - 820) // 2))
+    lienzo = lienzo.resize((512, 512), Image.Resampling.LANCZOS)
+    lienzo.save(destino, "PNG", optimize=True)
+
+
+def _guardar_favicon(destino, tamano):
+    imagen = Image.open(CLARO).convert("RGBA").crop(CAJA)
+    pixeles = imagen.load()
+    ancho, alto = imagen.size
+    for y in range(alto):
+        for x in range(ancho):
+            rojo, verde, azul, _ = pixeles[x, y]
+            if rojo > 242 and verde > 242 and azul > 242:
+                pixeles[x, y] = (rojo, verde, azul, 0)
+
+    imagen = imagen.resize((tamano, tamano), Image.Resampling.LANCZOS)
+    imagen.save(destino, "PNG", optimize=True)
 
 
 def main():
-    SALIDA.mkdir(parents=True, exist_ok=True)
-    dibujar(192).save(SALIDA / "icon-192.png")
-    dibujar(512).save(SALIDA / "icon-512.png")
-    dibujar(512, escala=0.78, redondeado=False).save(SALIDA / "icon-maskable-512.png")
-    print("Iconos generados en", SALIDA)
+    SALIDA_LOGOS.mkdir(parents=True, exist_ok=True)
+    SALIDA_ICONOS.mkdir(parents=True, exist_ok=True)
+
+    _guardar_logo(CLARO, SALIDA_LOGOS / "stocksys-claro.jpg")
+    _guardar_logo(OSCURO, SALIDA_LOGOS / "stocksys-oscuro.jpg")
+
+    _guardar_marca(CLARO, SALIDA_LOGOS / "marca-clara.png")
+    _guardar_marca(OSCURO, SALIDA_LOGOS / "marca-oscura.png")
+
+    _guardar_icono(OSCURO, SALIDA_ICONOS / "icon-192.png", 192)
+    _guardar_icono(OSCURO, SALIDA_ICONOS / "icon-512.png", 512)
+    _guardar_maskable(OSCURO, SALIDA_ICONOS / "icon-maskable-512.png")
+    _guardar_icono(OSCURO, SALIDA_ICONOS / "apple-touch-icon.png", 180)
+
+    _guardar_favicon(SALIDA_ICONOS / "favicon-32.png", 32)
+    _guardar_favicon(SALIDA_ICONOS / "favicon-16.png", 16)
+
+    print("Logos e iconos generados en", PUBLICO)
 
 
 if __name__ == "__main__":

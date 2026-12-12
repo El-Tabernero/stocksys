@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { consumirSalida } from '../auth/sesion.js'
 import BotonInstalar from '../components/BotonInstalar.jsx'
+import Logo from '../components/Logo.jsx'
 
 export default function Login() {
   const { token, login, loginInvitado } = useAuth()
@@ -50,8 +51,8 @@ export default function Login() {
     <div className="login-pantalla">
       <div className="login">
         <div className="login__marca">
-          <img className="login__logo" src="/icons/icon.svg" alt="" />
-          <h1 className="login__titulo">StockSys</h1>
+          <Logo variante="completo" className="login__logo-full" />
+          <h1 className="solo-lectores">StockSys</h1>
           <p className="login__bajada">Tu negocio, en el bolsillo.</p>
         </div>
 

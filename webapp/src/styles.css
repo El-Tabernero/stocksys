@@ -160,6 +160,14 @@ a {
   min-width: 0;
 }
 
+.encabezado__logo {
+  flex: none;
+  width: 46px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
 .encabezado__titulo {
   margin: 0;
   font-size: 23px;
@@ -1111,6 +1119,25 @@ a {
   height: 64px;
   border-radius: 18px;
   box-shadow: var(--sombra);
+}
+
+.login__logo-full {
+  width: min(220px, 68vw);
+  height: auto;
+  border-radius: 20px;
+  box-shadow: var(--sombra);
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .login__titulo {

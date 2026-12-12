@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import { useCerrarSesion } from '../auth/useCerrarSesion.js'
 import { IconoSalir, IconoVolver } from './Iconos.jsx'
+import Logo from './Logo.jsx'
 
 export default function Encabezado({
   titulo,
@@ -31,7 +32,9 @@ export default function Encabezado({
           >
             <IconoVolver />
           </button>
-        ) : null}
+        ) : (
+          <Logo className="encabezado__logo" />
+        )}
 
         <div className="encabezado__texto">
           <h1 className="encabezado__titulo">{titulo}</h1>

@@ -1,14 +1,14 @@
 {
-  "name": "StockSys — Tu stock, en el bolsillo",
+  "name": "StockSys — Tu negocio, en el bolsillo",
   "short_name": "StockSys",
-  "description": "Consultá productos, stock y movimientos de tu empresa desde el celular.",
+  "description": "Stock y turnos para tu empresa, desde el celular.",
   "lang": "es-AR",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b1220",
-  "theme_color": "#0b1220",
+  "background_color": "#0e1728",
+  "theme_color": "#0e1728",
   "icons": [
     {
       "src": "/icons/icon-192.png",

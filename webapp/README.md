@@ -94,9 +94,11 @@ npm run preview
 
 Para Lighthouse, servir por HTTPS (Vercel) o `localhost` (considerado seguro).
 
-## Iconos
+## Logos e iconos
 
-`public/icons/icon.svg` y los PNG se generan con el mismo diseño:
+Los originales están en `../logos/` (versiones clara y oscura). El script
+genera las copias para la PWA, las marcas del header, el favicon y los iconos
+de instalación:
 
 ```bash
 ..\venv\Scripts\python.exe scripts\generar_iconos.py
